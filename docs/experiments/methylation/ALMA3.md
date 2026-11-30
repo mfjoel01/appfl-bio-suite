@@ -193,7 +193,7 @@ is `d9d0336ded9042c7e09c0bed53168680adac170526c9327c884e11e9f32ecb6d`.
 Use a separate Python 3.12 virtual environment with Torch 2.14.1, NumPy 1.26.4,
 safetensors 0.8.0, scikit-learn 1.7.2 and SciPy 1.16.2; install the pinned upstream
 checkout with `--no-deps`. Pass its Python executable as `--worker-command` and
-set `PYTHONPATH` to this worktree's `src`. Do not pip-install the suite into that
+set `PYTHONPATH` to the repository's `src`. Do not pip-install the suite into that
 environment, which would resolve conflicting Torch pins. The worker does not
 import APPFL. The coordinator retains APPFL and the suite's own environment.
 

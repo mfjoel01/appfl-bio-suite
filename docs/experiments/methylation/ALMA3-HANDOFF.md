@@ -8,14 +8,14 @@ without a committed configuration, run instructions, and output locations.
 
 ## Current state
 
-Branch: `feat/alma3-federated-finetune` in `appfl-bio-suite-alma3`.
+Branch: `feat/alma3-federated-finetune`. Run outputs live under the coordinator's `local/`, which git ignores.
 The original implementation and five-site validation are complete. See ALMA3.md.
 Member `CV:e11`. Commands below use three machine-specific settings:
 - `ALMA3_RELEASE`: the extracted, unmodified v3.1.2 release (see `scripts/methylation/fetch_alma3_release.py`).
 - `ALMA3_PYTHON`: the isolated worker environment (Python 3.12, Torch 2.14.1, ALMA3 3.1.2; see ALMA3.md).
 - `COORDINATOR_PYTHON`: the suite's own environment with APPFL installed.
 Paths and hosts in the committed run records use the same placeholders.
-Run from this worktree with `PYTHONPATH=src NUMPY_MADVISE_HUGEPAGE=0 OPENBLAS_NUM_THREADS=1`.
+Run from the repository root with `PYTHONPATH=src NUMPY_MADVISE_HUGEPAGE=0 OPENBLAS_NUM_THREADS=1`.
 Weights/checkpoints stay outside git; licenses accompany derivatives.
 Latest completed output: `local/output/alma3-skew-sweep`.
 Sixteen ALMA3 tests pass; lint/format checks pass. Real test cohorts untouched.
