@@ -43,13 +43,18 @@ reproducible.
 ## 2. Check before you launch
 
 ```bash
-appfl-bio-suite preflight fine-mapping --data-root /scratch/fm
+appfl-bio-suite preflight --experiment fine-mapping
 ```
 
-Reports the per-locus uplink, the ancestry columns that survive `min_gwas_n`, and the
-GA4GH checks (consent terms, bundle digests, tool pin). A DRS mismatch is fatal rather
-than a warning: if a site computed over an object other than the one the run's provenance
-claims, every number in the results table is attributed to the wrong data.
+Checks the environment and version pins, the generated configs, the endpoints, each
+site's data where its `data_dir` exists on this machine, and the GA4GH settings: consent
+terms, that every site's `drs_uri` resolves to a bundle in the registry, and the tool
+pin. `--check data` or `--check ga4gh` runs one group. There is no `--data-root`: data
+paths come from `federation.yaml`, and the loopback run below reads the package itself.
+
+A `drs_uri` that does not resolve fails rather than warns: if a site computed over an
+object other than the one the run's provenance claims, every number in the results table
+is attributed to the wrong data.
 
 ## 3. Run it
 
@@ -185,3 +190,21 @@ Full index and the mapping onto the SuSiEx paper's own figures:
 
 See [COMPARISON_FIGURES.md](COMPARISON_FIGURES.md) for the checked numerical inputs,
 reproduction command, offline report and PNG/PDF/SVG exports in the primary checkout.
+
+## Real-data validation (MAGE + 1000G NYGC 30x)
+
+See [MAGE_VALIDATION.md](MAGE_VALIDATION.md). `scripts/fine-mapping/run_mage_validation.py
+--replication` stages MAGE v1.0, slices the 1000 Genomes NYGC 30x genotypes, builds
+raw-expression site bundles and runs the replication design (published analysis replicated,
+single sites against pooled, federated against pooled), with sensitivity runs at the published
+±1 Mb window and with covariates each site derives itself (`--no-wide-window`,
+`--no-site-covariates` to skip them). `scripts/fine-mapping/mage_replication_diagnostics.py`
+reproduces the covariate and SuSiEx diagnostics. `--all` also runs the first-version
+control suite, the APPFL serial loopback check and its figures.
+
+To adjust for covariates in a federation of your own, put a `covariates.tsv` (an `IID` column
+plus one column per covariate, the same columns at every site) in each site bundle and set
+`covariate_adjustment: fwl` in the fine-mapping experiment of `federation.yaml` (and
+`covariates_file` if the file has another name). Sites then also send the covariate
+cross-moments described in
+[MAGE_VALIDATION.md](MAGE_VALIDATION.md#federated-covariate-adjustment-fwl).
