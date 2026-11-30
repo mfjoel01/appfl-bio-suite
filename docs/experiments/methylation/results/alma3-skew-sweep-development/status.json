@@ -1,0 +1,8 @@
+{
+  "completed_points": [
+    "seed-41-convergence-0.json",
+    "seed-41-convergence-1.json"
+  ],
+  "output": "local/output/alma3-skew-sweep-development",
+  "stage": "validation-only; no test access"
+}
