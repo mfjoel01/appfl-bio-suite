@@ -637,6 +637,9 @@ class Experiment(_Strict):
     # a real federation has no such file and leaves this unset.
     causal_manifest: str | None = None
     fine_mapping_output_dir: str | None = None
+    # Processes the coordinator fits instances with. Its own machine's resource, so it is
+    # left out of the bundle digest and can change without new bundles.
+    fine_mapping_workers: int | None = Field(default=None, gt=0)
     fine_mapping_backend: Literal["susiex", "multisusie"] = "susiex"
     multisusie_rho: float = Field(default=0.75, ge=0, lt=1)
     multisusie_min_abs_corr: float = Field(default=0.0, ge=0, le=1)

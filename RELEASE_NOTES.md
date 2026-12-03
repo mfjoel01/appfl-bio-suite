@@ -1,7 +1,20 @@
 # Unreleased
 
 Fixes from the first live single-user site, a cloud VM running Ubuntu 24.04. Each of
-these stopped or misled the onboarding as written in 0.3.2.
+these stopped or misled the onboarding as written in 0.3.2. And a record of where a
+fine-mapping run's time goes, which a deployment report needs and which cannot be
+reconstructed after the run.
+
+- **Run telemetry.** The serial and Globus Compute drivers write `run_telemetry.json`
+  beside the run's logs, also when a run fails: each task's dispatch and receipt, each
+  site's own stage times (worker pool start, data checks, moments, packaging), the
+  spooled-result fetch with its throughput, round trips and retries, the coordinator's
+  decode, aggregation, fit and output times, and every failure with its cause and class.
+  `python -m appfl_bio_suite.core.telemetry` summarizes it per site. Sites send their
+  timings as task metadata only when the coordinator asks (`telemetry` in the client
+  config, set by `run`), beside the payload rather than in it: the aggregated moments are
+  byte-for-byte unchanged. `fed_fm_site_summary.csv` gains `UPLINK_BYTES`. **This changes
+  the shipped trainer and loader.**
 
 - **Activation no longer reports a dead endpoint as started.** Globus Compute launches
   its interchange as bare `globus-compute-endpoint`, so an endpoint started by absolute

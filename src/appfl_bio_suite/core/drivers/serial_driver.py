@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     from appfl.agent import ClientAgent, ServerAgent
     from omegaconf import OmegaConf
 
+    from appfl_bio_suite.core.telemetry import FILENAME, RunTelemetry, payload_bytes
     from appfl_bio_suite.core.watch import RunWatcher, watchable
 
     server_config = OmegaConf.load(args.server_config)
@@ -97,12 +98,23 @@ def main(argv: list[str] | None = None) -> int:
     # ("Invalid trainer name: SiteGWASTrainer"). Per-client values still win, as they do
     # remotely: the shared block is the base.
     shared = server_agent.get_client_configs()
+    out = server_config.server_configs.get("logging_output_dirname")
+    names = [str(config.get("client_id", f"client-{i}")) for i, config in enumerate(client_configs)]
+    telemetry = RunTelemetry(Path(out) / FILENAME if out else None, driver="serial", sites=names)
     agents = []
-    for config in client_configs:
+    for name, config in zip(names, client_configs, strict=True):
         # Endpoint ids are meaningless here and their presence in a loopback config is
         # confusing, so they are dropped rather than ignored.
         config = OmegaConf.create({k: v for k, v in config.items() if k != "endpoint_id"})
-        agents.append(ClientAgent(client_agent_config=OmegaConf.merge(shared, config)))
+        # A remote task builds its agent, and so loads and checks its data, inside the
+        # task; stamping the dispatch here keeps the two drivers' records comparable.
+        telemetry.sent(name, "train")
+        try:
+            agents.append(ClientAgent(client_agent_config=OmegaConf.merge(shared, config)))
+        except Exception as exc:
+            telemetry.failed(name, "train", exc)
+            telemetry.finish("failed", exc)
+            raise
 
     watcher = RunWatcher.load(args.watch)
     watcher.start(
@@ -112,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Whatever happens below, the run is closed on the map: a trainer that raises would
     # otherwise leave it shown as in progress for as long as the file exists.
+    status, failure, current = "failed", None, None
     try:
         initial = server_agent.get_parameters(serial_run=True)
         if isinstance(initial, tuple):
@@ -135,7 +148,10 @@ def main(argv: list[str] | None = None) -> int:
             log.info(f"[loopback] round {round_no}/{rounds}")
             watcher.round_start(round_no)
             futures = []
-            for agent in agents:
+            for name, agent in zip(names, agents, strict=True):
+                current = name
+                if round_no > 1:
+                    telemetry.sent(name, "train")
                 started = time.time()
                 agent.train()
                 local = agent.get_parameters()
@@ -143,6 +159,8 @@ def main(argv: list[str] | None = None) -> int:
                     local, metadata = local
                 else:
                     metadata = {}
+                metadata = telemetry.received(name, "train", metadata)
+                telemetry.payload(name, payload_bytes(local))
                 # What the trainer reported wins; the driver only fills gaps. A trainer that
                 # measures its own training time knows better than a wall clock wrapped
                 # around a call that also loads data.
@@ -150,19 +168,29 @@ def main(argv: list[str] | None = None) -> int:
                 metrics.setdefault("num_samples", sample_sizes.get(agent.get_id()))
                 metrics.setdefault("train_time_sec", round(time.time() - started, 3))
                 watcher.client_update(agent.get_id(), round_no, **metrics)
+                current = None
                 futures.append(
                     server_agent.global_update(
                         client_id=agent.get_id(), local_model=local, blocking=False, **metadata
                     )
                 )
             for agent, future in zip(agents, futures, strict=True):
-                agent.load_parameters(future.result())
+                result = future.result()
+                telemetry.coordinator_timings(result)
+                agent.load_parameters(result)
             watcher.round_end(round_no)
+        status = "completed"
+    except Exception as exc:
+        failure = exc
+        telemetry.failed(current, "train" if current else "aggregate", exc)
+        raise
     finally:
         watcher.finish()
+        path = telemetry.finish(status, failure)
+        if path is not None:
+            log.info(f"[telemetry] {path}")
 
     log.info("Federated Learning Training Completed!")
-    out = server_config.server_configs.get("logging_output_dirname")
     if out:
         log.info(f"[loopback] results in {Path(out).resolve()}")
     return 0

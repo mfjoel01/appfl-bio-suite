@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
@@ -123,16 +124,51 @@ def fetch_spooled(
     retries: int = 3,
     timeout: float = 900.0,
     log: Callable[[str], None] = print,
+    stats: dict | None = None,
 ) -> dict:
     """Pull a spooled payload back through ``submit`` and return it, verified.
 
     ``submit(fn, *args)`` returns a future for ``fn(*args)`` run at the site. Up to
     ``window`` reads are in flight; they are written in order, and a failed read is
     retried before the fetch gives up.
+
+    ``stats``, when given, is filled in with what the transfer cost: bytes, chunks,
+    seconds, each successful read's round trip, and every retry with its cause. It is
+    filled in when the fetch fails too, up to the failure.
     """
     import torch
 
     size, path = info["size"], info["path"]
+    round_trips: list[float] = []
+    max_attempts = retries
+    retry_log: list[dict] = []
+    started = time.time()
+    if stats is not None:
+        stats.update(
+            {
+                "bytes": size,
+                "chunks": len(range(0, size, chunk_bytes)),
+                "chunk_bytes": chunk_bytes,
+                "window": window,
+                "started_at": started,
+                "retries": retry_log,
+                "chunk_round_trip_s": round_trips,
+                "verified": False,
+            }
+        )
+
+    def read(offset: int, length: int):
+        sent = time.time()
+        future = submit(read_spool_chunk, path, offset, length)
+        if stats is not None and hasattr(future, "add_done_callback"):
+
+            def stamp(done, sent=sent):
+                if not done.cancelled() and done.exception() is None:
+                    round_trips.append(time.time() - sent)
+
+            future.add_done_callback(stamp)
+        return future
+
     dest_dir.mkdir(parents=True, exist_ok=True)
     # Named from the handle, which the SITE wrote. Reduced to a plain filename first: a
     # client id of "../../x" would otherwise put this file -- which is overwritten and
@@ -150,22 +186,27 @@ def fetch_spooled(
                 while queued < len(offsets) and len(pending) < window:
                     offset = offsets[queued]
                     length = min(chunk_bytes, size - offset)
-                    pending.append(
-                        (offset, length, submit(read_spool_chunk, path, offset, length), 1)
-                    )
+                    pending.append((offset, length, read(offset, length), 1))
                     queued += 1
                 offset, length, future, attempt = pending.popleft()
                 try:
                     data = future.result(timeout=timeout)
                 except Exception as exc:  # noqa: BLE001 - a transient task failure is retried
-                    if attempt >= retries:
+                    retry_log.append(
+                        {
+                            "offset": offset,
+                            "attempt": attempt,
+                            "error": f"{type(exc).__name__}: {exc}"[:500],
+                            "retried": attempt < max_attempts,
+                        }
+                    )
+                    if attempt >= max_attempts:
                         raise RuntimeError(
                             f"{info['client_id']}: reading bytes {offset}-{offset + length} of "
                             f"its spooled result failed {attempt} time(s): "
                             f"{type(exc).__name__}: {exc}"
                         ) from exc
-                    retry = submit(read_spool_chunk, path, offset, length)
-                    pending.appendleft((offset, length, retry, attempt + 1))
+                    pending.appendleft((offset, length, read(offset, length), attempt + 1))
                     continue
                 if len(data) != length:
                     raise RuntimeError(
@@ -185,6 +226,11 @@ def fetch_spooled(
                 f"{info['client_id']}: reassembled result does not match the sha-256 the site "
                 "reported; refusing to aggregate it"
             )
+        if stats is not None:
+            stats["verified"] = True
         return torch.load(dest, map_location="cpu", weights_only=True)
     finally:
         dest.unlink(missing_ok=True)
+        if stats is not None:
+            stats["finished_at"] = time.time()
+            stats["seconds"] = stats["finished_at"] - started

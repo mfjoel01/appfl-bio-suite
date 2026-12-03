@@ -67,6 +67,11 @@ For a real federation, point the config at your partners' endpoints and drop
 `--driver serial`. Sharding is by locus; a run larger than one exchange can carry is split
 with `locus_n_shards` / `locus_shard_index`.
 
+The fits run in the driver process on the coordinator's machine, one process unless
+`fine_mapping_workers` in the fine-mapping experiment says otherwise. The 79-locus
+three-site design is 11,850 fits: about 20 minutes with 8 workers. The setting is the
+coordinator's own and is not part of any bundle, so changing it needs no new bundles.
+
 The coordinator-side stages that are **not** the federation — the centralized baseline,
 the standalone federated driver, validation, QC, figures — go through:
 
@@ -144,7 +149,40 @@ Per instance, the columns that matter:
 | `converged` | SuSiEx produced sets or PIPs at all |
 
 `fed_fm_site_summary.csv` is the only place the per-site uplink and harmonization counts
-survive a run.
+survive a run. Its `UPLINK_BYTES` column is the tensor bytes the coordinator received
+from each site.
+
+### Where the time went
+
+The serial and Globus Compute drivers write `run_telemetry.json` into the run's log
+directory (`logging_output_dirname`), also when the run fails. It records every task's
+dispatch and receipt by the coordinator's clock, the stage times each site reports by
+its own clock (worker pool start, data checks, moment computation, packaging), the
+chunked fetch of a spooled result (bytes, seconds, each read's round trip and every
+retry with its cause), the coordinator's own stages (`decode_s`, `aggregation_s`,
+`fit_s`, `outputs_s`), and each failure with its class: `consent_refusal`,
+`bundle_mismatch`, `transfer_integrity`, `secure_aggregation_abort`, `timeout` or
+`other`.
+
+```bash
+python -m appfl_bio_suite.core.telemetry <out>/logs/run_telemetry.json --tsv sites.tsv
+```
+
+prints one row per site:
+
+| Column | Meaning |
+| --- | --- |
+| `queue_wait_s` | dispatch until the site's worker pool was running: endpoint start-up and scheduler queue. 0 when a pool was already up |
+| `startup_s` | until the task's code began (worker start-up, or dispatch latency on a warm pool) |
+| `checks_s`, `compute_s`, `package_s` | consent and bundle checks; the moments; masking and spooling |
+| `upload_s` | the site's hand-back until the coordinator held the payload, including the chunked fetch |
+| `site_total_s` | dispatch until the payload was held, on the coordinator's clock alone |
+| `throughput_mib_s`, `latency_s` | fetch throughput, and the round trip of the smallest task (removing the spool file) |
+| `clock_offset_bound_s` | nonzero when the site's events fall outside dispatch and receipt: the clocks differ by at least this |
+
+`queue_wait_s`, `startup_s` and `upload_s` compare the two clocks and carry any offset
+between them; the others are measured on one clock. Process start times come from
+`/proc` and are good to about a second.
 
 **An empty result is not a failure.** Where no signal is resolvable, returning no credible
 set is the correct answer; it should concentrate at low heritability rather than spread

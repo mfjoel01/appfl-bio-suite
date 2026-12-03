@@ -54,6 +54,7 @@ cheaper to discover here than three minutes into a run on someone else's cluster
 import csv
 import hashlib
 import json
+import time
 from datetime import date
 from pathlib import Path
 
@@ -546,6 +547,7 @@ class SiteFineMappingDataset:
         drs_object=None,
         verify_bundles="metadata",
     ):
+        started_at = time.time()
         self.data_dir = Path(data_dir).resolve()
         self.site_id = str(site_id)
 
@@ -662,6 +664,10 @@ class SiteFineMappingDataset:
                     "instance would silently shrink that instance's cohort."
                 )
             self.instances = requested
+
+        # When this site's checks ran, for the run's timing record (trainer.py). Clock
+        # readings only; nothing about the data.
+        self.timing = {"started_at": started_at, "ready_at": time.time()}
 
     # -- GA4GH ------------------------------------------------------------
 

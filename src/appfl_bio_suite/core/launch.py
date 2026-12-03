@@ -348,6 +348,7 @@ def build_server_config(
         ("susiex_binary", "susiex_binary"),
         ("fine_mapping_backend", "backend"),
         ("fine_mapping_output_dir", "output_dir"),
+        ("fine_mapping_workers", "n_workers"),
         ("multisusie_rho", "multisusie_rho"),
         ("multisusie_min_abs_corr", "multisusie_min_abs_corr"),
         ("multisusie_min_mac", "multisusie_min_mac"),
@@ -467,6 +468,18 @@ def enable_result_spool(experiment: str, client_configs: list[dict[str, Any]]) -
         client["train_configs"].setdefault("result_spool_bytes", INLINE_LIMIT_BYTES)
 
 
+def enable_run_telemetry(experiment: str, client_configs: list[dict[str, Any]]) -> None:
+    """Ask fine-mapping sites to report their stage timings with their result.
+
+    Only for the drivers that record them (core/telemetry.py). The timings travel as
+    task metadata, beside the payload, so the aggregated result does not change.
+    """
+    if experiment != "fine-mapping":
+        return
+    for client in client_configs:
+        client["train_configs"].setdefault("telemetry", True)
+
+
 def check_no_placeholders(config: Any, where: str) -> None:
     """Refuse to launch with an unfilled placeholder.
 
@@ -559,6 +572,8 @@ def launch(
         run = resolve_run(federation, experiment, variant)
     if driver == "globus_compute":
         enable_result_spool(experiment, run.client_configs)
+    if driver in ("globus_compute", "serial"):
+        enable_run_telemetry(experiment, run.client_configs)
     out_dir = out_dir or Path("local/configs/generated")
     server_path, client_path = write_run_configs(run, out_dir)
 

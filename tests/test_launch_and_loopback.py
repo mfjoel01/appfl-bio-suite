@@ -217,3 +217,32 @@ def test_multisusie_backend_is_coordinator_only(federation):
     assert kwargs["multisusie_min_abs_corr"] == 0.7
     for client in build_client_configs(fed, "fine-mapping"):
         assert "backend" not in client["train_configs"]
+
+
+def test_coordinator_workers_reach_only_the_aggregator(federation):
+    from appfl_bio_suite.core.onboarding import experiment_digest
+
+    fed = federation.model_copy(deep=True)
+    exp = fed.experiment("fine-mapping")
+    site = exp.sites[0].client_id
+    before = experiment_digest(fed, "fine-mapping", site)
+    exp.fine_mapping_workers = 8
+    kwargs = build_server_config(fed, "fine-mapping")["server_configs"]["aggregator_kwargs"]
+    assert kwargs["n_workers"] == 8
+    for client in build_client_configs(fed, "fine-mapping"):
+        assert "n_workers" not in client["train_configs"]
+    # The coordinator's own processes: changing them must not invalidate a sent bundle.
+    assert experiment_digest(fed, "fine-mapping", site) == before
+    exp.maf = 0.02
+    assert experiment_digest(fed, "fine-mapping", site) != before
+
+
+def test_fine_mapping_runs_ask_sites_for_their_timings():
+    from appfl_bio_suite.core.launch import enable_run_telemetry
+
+    clients = [{"train_configs": {}}, {"train_configs": {"telemetry": False}}]
+    enable_run_telemetry("fine-mapping", clients)
+    assert [c["train_configs"]["telemetry"] for c in clients] == [True, False]
+    other = [{"train_configs": {}}]
+    enable_run_telemetry("gwas", other)
+    assert other == [{"train_configs": {}}]

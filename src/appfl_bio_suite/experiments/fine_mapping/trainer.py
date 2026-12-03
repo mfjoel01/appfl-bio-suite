@@ -82,6 +82,17 @@ It travels *in the payload* rather than being recorded at the coordinator, and t
 the point: the coordinator can only record what it dispatched. The site records what it
 actually did, and the two are checked against each other on arrival.
 
+RUN TIMINGS, WHEN THE COORDINATOR ASKS (``telemetry`` in the client config)
+-------------------------------------------------------------------------
+With ``telemetry`` on, the trainer also returns, beside the payload rather than in it,
+when each stage of this task ran by this site's clock: when the worker process and its
+pool started, when the data checks ran, when the moments were finished and the payload
+handed back. It adds the payload's size, the block counts, the CPU count and the peak
+memory. These are clock readings and byte counts; none of it is derived from a genotype
+or a phenotype. The coordinator uses them to report where a run's time went (queue
+wait, computation, upload), and they travel as APPFL task metadata, so the payload the
+aggregator pools is byte-for-byte what it is without them.
+
 MISSING GENOTYPES
 -----------------
 Theorem 1 condition (ii) needs one complete-case cohort per ancestry. A window variant not
@@ -96,6 +107,7 @@ import hashlib
 import hmac
 import json
 import os
+import time
 
 # Set before numpy is imported, because BLAS reads these at load time. Without them a
 # busy shared node can refuse to spawn threads during import ("can't start new thread").
@@ -158,6 +170,42 @@ _BED_CODE_TO_DOSAGE = np.array([2, np.nan, 1, 0], dtype=np.float32)
 
 _BIM_COLUMNS = ["chrom", "snp_id", "cm", "bp", "a1", "a2"]
 _FAM_COLUMNS = ["FID", "IID", "father", "mother", "sex", "pheno"]
+
+
+def process_started_at(pid="self"):
+    """When a process started, in epoch seconds, from ``/proc``; ``None`` off Linux.
+
+    Used for the worker process and its parent, the endpoint's worker pool: on a
+    batch-scheduled endpoint the pool starts when the scheduler job does, so the gap
+    between the coordinator's dispatch and the pool's start is the queue wait.
+    """
+    try:
+        with open(f"/proc/{pid}/stat", encoding="ascii", errors="replace") as handle:
+            stat = handle.read()
+        # Field 2, the command name, may contain spaces and parentheses; the fields
+        # after the last ')' start at field 3, so field 22 (starttime) is index 19.
+        ticks = int(stat.rsplit(")", 1)[1].split()[19])
+        with open("/proc/stat", encoding="ascii") as handle:
+            boot = next(int(line.split()[1]) for line in handle if line.startswith("btime "))
+        return boot + ticks / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError, StopIteration):
+        return None
+
+
+def _resources():
+    """CPUs this worker may use and its peak resident memory so far (MiB)."""
+    try:
+        cpus = len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        cpus = os.cpu_count()
+    try:
+        import resource
+
+        # ru_maxrss is KiB on Linux.
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    except (ImportError, OSError, ValueError):
+        peak = None
+    return cpus, peak
 
 
 def block_key(kind, scope, pop):
@@ -530,11 +578,17 @@ class SiteFineMappingTrainer(BaseTrainer):
         self.model_state = {}
         self.global_state = {}
         self._has_run = False
+        # Stage timings for the coordinator's run record; see the module docstring.
+        self.telemetry_enabled = bool(self.train_configs.get("telemetry", False))
+        self.telemetry = {}
 
     def load_parameters(self, params):
         self.global_state = params if isinstance(params, dict) else {}
 
     def get_parameters(self):
+        # APPFL returns the second element as the task's metadata, apart from the model.
+        if self.telemetry_enabled and self._has_run:
+            return self.model_state, {"telemetry": dict(self.telemetry)}
         return self.model_state
 
     # -- helpers ----------------------------------------------------------
@@ -656,6 +710,7 @@ class SiteFineMappingTrainer(BaseTrainer):
         if self._has_run:
             return
 
+        train_started_at = time.time()
         dataset = self.train_dataset
         self.logger.info(f"{self.client_id}: reading site index from {dataset.data_dir}")
 
@@ -840,6 +895,7 @@ class SiteFineMappingTrainer(BaseTrainer):
                 f"block(s), {len(instances)} instance(s)"
             )
 
+        moments_finished_at = time.time()
         manifest_blob = json.dumps(
             {
                 "client_id": self.client_id,
@@ -868,7 +924,8 @@ class SiteFineMappingTrainer(BaseTrainer):
             }
         ).encode("utf-8")
 
-        # THE ONLY THING THAT LEAVES THIS SITE.
+        # THE ONLY THING THAT LEAVES THIS SITE, apart from the run timings a coordinator
+        # may ask for (module docstring), which hold no data.
         payload[KEY_MANIFEST] = torch.frombuffer(bytearray(manifest_blob), dtype=torch.uint8)
         if self.train_configs.get("secure_aggregation") is not None:
             payload = mask_site_payload(
@@ -882,11 +939,37 @@ class SiteFineMappingTrainer(BaseTrainer):
         # Globus Compute refuses results over 10 MiB, which one locus already exceeds.
         # The driver sets this limit; above it the payload stays here and the
         # coordinator reads it back in chunks (appfl_bio_suite.core.result_spool).
+        payload_ready_at = time.time()
         spool_limit = self.train_configs.get("result_spool_bytes", None)
-        if spool_limit is not None and uplink_bytes > int(spool_limit):
+        spooled = spool_limit is not None and uplink_bytes > int(spool_limit)
+        if spooled:
             self.model_state = self._spool(payload)
         else:
             self.model_state = payload
+
+        if self.telemetry_enabled:
+            timing = dict(getattr(dataset, "timing", None) or {})
+            cpus, peak_rss = _resources()
+            self.telemetry = {
+                "clock": "site",
+                "worker_started_at": process_started_at(),
+                "pool_started_at": process_started_at(os.getppid()),
+                "checks_started_at": timing.get("started_at"),
+                "checks_finished_at": timing.get("ready_at"),
+                "train_started_at": train_started_at,
+                "moments_finished_at": moments_finished_at,
+                "payload_ready_at": payload_ready_at,
+                "returned_at": time.time(),
+                "uplink_bytes": int(uplink_bytes),
+                "spooled": bool(spooled),
+                "spool_bytes": int(self._spool_bytes) if spooled else None,
+                "geno_blocks": len(geno_meta),
+                "pheno_blocks": len(pheno_meta),
+                "loci": len(loci),
+                "masked": self.train_configs.get("secure_aggregation") is not None,
+                "cpus": cpus,
+                "peak_rss_mib": peak_rss,
+            }
 
         self._has_run = True
         self.round += 1
@@ -906,10 +989,11 @@ class SiteFineMappingTrainer(BaseTrainer):
         with path.open("rb") as handle:
             for block in iter(lambda: handle.read(1 << 20), b""):
                 digest.update(block)
+        self._spool_bytes = path.stat().st_size
         info = {
             "format": "torch-save-v1",
             "path": str(path),
-            "size": path.stat().st_size,
+            "size": self._spool_bytes,
             "sha256": digest.hexdigest(),
             "client_id": self.client_id,
         }

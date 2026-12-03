@@ -276,11 +276,14 @@ def experiment_digest(federation, experiment: str, client_id: str) -> str:
 
     `secure_aggregation` is left out for the same reason. Its `participants` lists every
     site, and its `run_id` is new for each attempt; the coordinator applies both at
-    launch, and nothing a partner sets up depends on them.
+    launch, and nothing a partner sets up depends on them. So is `fine_mapping_workers`,
+    the number of processes on the coordinator's own machine.
     """
     exp = federation.experiment(experiment)
     entry = federation.experiment_site(experiment, client_id)
-    settings = exp.model_dump(mode="json", exclude={"sites", "secure_aggregation"})
+    settings = exp.model_dump(
+        mode="json", exclude={"sites", "secure_aggregation", "fine_mapping_workers"}
+    )
     settings["site"] = entry.model_dump(
         mode="json", exclude={"endpoint_uuid", "data_dir", "output_dir"}
     )
