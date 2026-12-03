@@ -104,6 +104,8 @@ class SiteConfig(Model):
     account: str | None = None
     partition: str | None = None
     queue: str | None = None
+    # Optional for slurm and pbspro, HH:MM:SS; DEFAULT_WALLTIME when unset.
+    walltime: str | None = Field(default=None, pattern=r"^\d{1,3}:\d{2}:\d{2}$")
     data_dir: Path
     work_dir: Path
     interface: str | None = None
@@ -123,6 +125,10 @@ class SiteConfig(Model):
         return value
 
 
+# What a batch-scheduled worker asks for when neither the bundle nor the site says.
+DEFAULT_WALLTIME = "00:30:00"
+
+
 def scheduler_fields(scheduler: str) -> tuple[str, ...]:
     """The local settings a scheduler requires, in prompt order."""
     return {"slurm": ("account", "partition"), "pbspro": ("account", "queue")}.get(scheduler, ())
@@ -136,10 +142,12 @@ def without_blanks(values: dict) -> dict:
 def check_scheduler_settings(scheduler: str, site: SiteConfig) -> None:
     required = scheduler_fields(scheduler)
     missing = [field for field in required if not getattr(site, field)]
+    # A batch scheduler also takes an optional walltime; a local site takes none of these.
+    allowed = (*required, "walltime") if required else ()
     extra = [
         field
-        for field in ("account", "partition", "queue")
-        if field not in required and getattr(site, field)
+        for field in ("account", "partition", "queue", "walltime")
+        if field not in allowed and getattr(site, field)
     ]
     if scheduler == "local" and extra:
         raise ValueError(
@@ -228,6 +236,8 @@ def write_specification(
     if context["scheduler"] != "local":
         defaults["account"] = context["account"]
         defaults[context["scheduler_slot"]] = context["scheduler_slot_value"]
+        if context.get("walltime"):
+            defaults["walltime"] = context["walltime"]
     defaults["data_dir"] = context["data_dir"]
     defaults["work_dir"] = context["output_dir"]
     if context["interface"]:
@@ -445,7 +455,7 @@ def _worker_settings(bundle: Bundle, site: SiteConfig, environment: Path) -> dic
             "init_blocks": 0,
             "min_blocks": 0,
             "max_blocks": 1,
-            "walltime": "00:30:00",
+            "walltime": site.walltime or DEFAULT_WALLTIME,
             "launcher": {"type": "SrunLauncher" if slurm else "MpiExecLauncher"},
             "worker_init": worker_init,
         }

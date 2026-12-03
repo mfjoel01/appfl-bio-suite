@@ -82,8 +82,12 @@ experiments:
   identity mapping. It accepts tasks only from that client, so you reach it through a
   `--site-credentials` route for the same client.
 
+For a batch-scheduled site, `walltime: "HH:MM:SS"` on the site entry is the job length
+its bundle suggests (30 minutes when unset); the partner can change it in `site.yaml`.
+A full fine-mapping sweep at 50,000 individuals needs more than 30 minutes.
+
 For a host with no batch scheduler (a cloud VM, a workstation), set the site's
-`scheduler: local` and omit `partition`, `queue` and `account`. Workers then run on the
+`scheduler: local` and omit `partition`, `queue`, `account` and `walltime`. Workers then run on the
 endpoint host through parsl's `LocalProvider`, and `join` asks only for the data and
 work directories.
 

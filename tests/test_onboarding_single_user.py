@@ -181,6 +181,54 @@ def test_slurm_names_what_is_missing(tmp_path):
         api.resolve_site(bundle, local)
 
 
+def test_a_bundle_suggests_the_walltime_and_the_site_may_change_it(tmp_path):
+    """A full fine-mapping sweep outlasts the 30-minute default job at 50,000 people."""
+    raw = yaml.safe_load((repo_root() / "federation.yaml.example").read_text())
+    for site in raw["sites"]:
+        if site["id"] == "site-south":
+            site.update(scheduler="slurm", partition="long", account="proj", walltime="04:00:00")
+    path = tmp_path / "federation.yaml"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False))
+    bundle = api.read_bundle(
+        generate_bundle(load_federation(path), "gwas", "site-south", tmp_path / "bundles")
+    )
+    assert bundle.defaults["walltime"] == "04:00:00"
+
+    def job_length(**local):
+        site = api.SiteConfig.model_validate(
+            {**bundle.defaults, "data_dir": "/d", "work_dir": "/w", **local}
+        )
+        api.check_scheduler_settings("slurm", site)
+        config = yaml.safe_load(api.endpoint_config(bundle, site, tmp_path / "runtime"))
+        return config["engine"]["provider"]["walltime"]
+
+    assert job_length() == "04:00:00"
+    assert job_length(walltime="02:00:00") == "02:00:00"
+    unset = {**bundle.defaults}
+    unset.pop("walltime")
+    site = api.SiteConfig.model_validate({**unset, "data_dir": "/d", "work_dir": "/w"})
+    config = yaml.safe_load(api.endpoint_config(bundle, site, tmp_path / "runtime"))
+    assert config["engine"]["provider"]["walltime"] == api.DEFAULT_WALLTIME
+    with pytest.raises(ValueError):
+        api.SiteConfig(data_dir="/d", work_dir="/w", walltime="four hours")
+
+
+def test_a_local_site_takes_no_walltime(tmp_path):
+    site = api.SiteConfig(data_dir="/d", work_dir="/w", walltime="01:00:00")
+    with pytest.raises(ValueError, match="walltime"):
+        api.check_scheduler_settings("local", site)
+    raw = yaml.safe_load((repo_root() / "federation.yaml.example").read_text())
+    for entry in raw["sites"]:
+        if entry["id"] == "site-south":
+            entry.update(scheduler="local", walltime="01:00:00")
+            for field in ("partition", "queue", "account"):
+                entry.pop(field, None)
+    path = tmp_path / "federation.yaml"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False))
+    with pytest.raises(FederationError, match="walltime"):
+        load_federation(path)
+
+
 def test_join_local_prompts_only_for_paths(su_dir, tmp_path, monkeypatch):
     calls = []
 

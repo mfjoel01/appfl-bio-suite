@@ -53,6 +53,11 @@ be reconstructed after the run.
 - `experiment register` accepts a site that names its own `service_account`. It
   compared the receipt with the experiment's default account, which the bundle had
   never recorded for that site, so every such site was refused.
+- **A batch-scheduled site's job length is configurable.** Every generated Slurm or PBS
+  endpoint asked for 30 minutes, and a full fine-mapping sweep at 50,000 individuals
+  takes longer: the task was killed with the job. A site entry's `walltime: "HH:MM:SS"`
+  is now the bundle's suggestion, and the partner can change it in `site.yaml`; 30
+  minutes remains the default. A local site takes none.
 
 ## Run telemetry
 

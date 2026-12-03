@@ -310,6 +310,10 @@ class Site(_Strict):
     queue: str | None = None
     partition: str | None = None
     account: str | None = None
+    # The batch job a worker runs in: HH:MM:SS. A suggestion the site can change in its
+    # local settings; without one the endpoint asks for 30 minutes, too short for a
+    # full fine-mapping sweep at 50,000 individuals.
+    walltime: str | None = Field(default=None, pattern=r"^\d{1,3}:\d{2}:\d{2}$")
     conda_module: str | None = None
     interface: str | None = None
 
@@ -317,7 +321,7 @@ class Site(_Strict):
     def _scheduler_slot(self) -> Site:
         """SLURM sites use `partition`, PBS sites use `queue`. Catch the mix-up early."""
         if self.scheduler == "local":
-            given = [f for f in ("queue", "partition", "account") if getattr(self, f)]
+            given = [f for f in ("queue", "partition", "account", "walltime") if getattr(self, f)]
             if given:
                 raise ValueError(
                     f"site '{self.id}' is scheduler: local but sets {', '.join(given)}. "
