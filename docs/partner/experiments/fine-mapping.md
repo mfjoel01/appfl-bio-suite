@@ -23,6 +23,12 @@ leave, and neither does anything about any individual. Your site computes those 
 fits either SuSiEx or MultiSuSiE; that backend choice does not change your payload
 or require additional partner packages.
 
+With the summaries, the task also reports how long it took: when your worker pool and
+the task started by your clock, when the data checks ran, when the summaries were
+finished and handed back, how many bytes they came to, the number of CPUs the worker
+could use and its peak memory. These are timings and counts for the deployment report;
+none of them is computed from genotypes or phenotypes.
+
 **The payload is larger than you may expect** — hundreds of megabytes to a few
 gigabytes rather than a few megabytes, because the statistic being combined is a
 variant-by-variant matrix rather than one number per variant. That is the nature of this

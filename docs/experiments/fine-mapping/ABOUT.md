@@ -62,7 +62,9 @@ coordinator:   X'X = Σ_k G_k     1'X = Σ_k u_k     n = Σ_k n_k     ...
 ```
 
 Nothing else crosses the site boundary. No genotype row, no phenotype value, and — the
-part that matters — **no locally standardized LD matrix**.
+part that matters — **no locally standardized LD matrix**. The task's metadata also
+carries the site's stage timings, byte counts, CPU count and peak memory for the run
+record ([RUNBOOK](RUNBOOK.md#reading-the-output)); none of it is computed from the data.
 
 ### The one real trap: sum first, standardize second
 

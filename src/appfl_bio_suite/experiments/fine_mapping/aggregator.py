@@ -439,11 +439,24 @@ class FineMappingAggregator(BaseAggregator):
         started = time.time()
         client_ids = list(local_models.keys())
         self.logger.info(f"fine-mapping across {len(client_ids)} site(s)")
+        # What each site's result weighed on arrival, for the site summary.
+        self._received_bytes = {
+            cid: sum(
+                int(t.numel()) * int(t.element_size())
+                for t in (local_models[cid] or {}).values()
+                if hasattr(t, "numel")
+            )
+            for cid in client_ids
+        }
+        # Where the coordinator's time goes, returned with the global model. Pooling the
+        # moments is interleaved with fitting locus by locus, so the stages are summed.
+        stage = {"decode_s": 0.0, "aggregation_s": 0.0, "fit_s": 0.0, "outputs_s": 0.0}
 
         geno_by_locus, pheno_by_instance, loci, manifests = self._decode(client_ids, local_models)
         self._check_ga4gh(client_ids, manifests)
         self._apply_covariate_adjustment(geno_by_locus, pheno_by_instance, manifests)
         truth_map = self._truth_map()
+        stage["decode_s"] = time.time() - started
 
         # The ancestry columns to build, in a stable order. Union across sites, ordered by
         # the first site's declared order so a rerun writes its columns the same way --
@@ -461,6 +474,7 @@ class FineMappingAggregator(BaseAggregator):
         self._log_uplink(client_ids, manifests)
 
         rows: list[dict] = []
+        mark = time.time()
         if self.backend == "multisusie":
             ms_jobs = [
                 (
@@ -483,6 +497,8 @@ class FineMappingAggregator(BaseAggregator):
                         delayed(self._run_multisusie_instance)(*job) for job in ms_jobs
                     )
                 )
+            # Each MultiSuSiE job pools its own moments and fits; counted as fitting.
+            stage["fit_s"] += time.time() - mark
 
         for locus_id in () if self.backend == "multisusie" else sorted(geno_by_locus):
             locus = loci[locus_id]
@@ -490,6 +506,7 @@ class FineMappingAggregator(BaseAggregator):
             locus_dir = self.work_root / f"{locus_id}_ld"
             locus_dir.mkdir(parents=True, exist_ok=True)
 
+            mark = time.time()
             # Sum, then standardize once, then write each ancestry's LD panel. Genotype
             # only, so it is built once per locus and shared by every instance there.
             columns = build_columns(blocks, pops, locus_dir, self.maf)
@@ -528,6 +545,7 @@ class FineMappingAggregator(BaseAggregator):
                         "A site returned one half of a block and not the other."
                     )
                 jobs.append((arch_id, rep, truth_map.get((locus_id, arch_id, rep), []), pooled))
+            stage["aggregation_s"] += time.time() - mark
 
             from appfl_bio_suite.experiments.fine_mapping.backend_outputs import export_susiex
 
@@ -535,7 +553,10 @@ class FineMappingAggregator(BaseAggregator):
                 target = self.data_dir / "instances" / f"{locus_id}_{arch_id}_rep{rep}"
                 if target.exists():
                     raise FileExistsError(f"Use a fresh output directory; existing fit: {target}")
+            mark = time.time()
             fitted = self._run_instances(locus, jobs, columns)
+            stage["fit_s"] += time.time() - mark
+            mark = time.time()
             for row in fitted:
                 instance = f"{locus_id}_{row['architecture_id']}_rep{row['replicate']}"
                 export_susiex(
@@ -554,7 +575,9 @@ class FineMappingAggregator(BaseAggregator):
             rows.extend(fitted)
             if not self.keep_work:
                 shutil.rmtree(locus_dir, ignore_errors=True)
+            stage["outputs_s"] += time.time() - mark
 
+        mark = time.time()
         from appfl_bio_suite.experiments.fine_mapping.backend_outputs import result_table
 
         if self.aggregator_configs.get("secure_aggregation") is not None:
@@ -568,6 +591,7 @@ class FineMappingAggregator(BaseAggregator):
 
         results = result_table(rows, self.backend, pops, truth_map)
         self._write_outputs(results, client_ids, manifests)
+        stage["outputs_s"] += time.time() - mark
         if len(results) and not results.converged.fillna(False).all():
             raise RuntimeError("Fine-mapping did not converge; inspect result rows and artifacts")
 
@@ -586,6 +610,7 @@ class FineMappingAggregator(BaseAggregator):
                 dtype=torch.float64,
             ),
             "elapsed_s": torch.tensor([elapsed], dtype=torch.float64),
+            **{name: torch.tensor([value], dtype=torch.float64) for name, value in stage.items()},
         }
         self.logger.info(
             f"fine-mapping complete in {elapsed:.1f}s -> {self.output_dir}/{{data,graphs}}"
@@ -863,6 +888,8 @@ class FineMappingAggregator(BaseAggregator):
                     "N_GENO_BLOCKS": len(manifests[cid]["geno_blocks"]),
                     "N_PHENO_BLOCKS": len(manifests[cid]["pheno_blocks"]),
                     "N_VARIANTS_FLIPPED": manifests[cid]["n_flipped"],
+                    # Tensor bytes as received, after any fetch of a spooled result.
+                    "UPLINK_BYTES": getattr(self, "_received_bytes", {}).get(cid),
                 }
                 for cid in client_ids
             ]

@@ -118,8 +118,10 @@ appfl-bio-suite site init {{ bundle_zip }} --out site.yaml
 Edit {% if not local_scheduler %}the scheduler account, {{ scheduler_slot }}, {% endif %}the
 data directory and work directory. Use absolute paths visible from {% if local_scheduler %}this
 host{% else %}compute nodes{% endif %}. An optional `interface` selects the endpoint's interface
-facing the workers. Unknown keys and missing settings are errors. Experiment settings,
-coordinator identity and software versions come from the bundle and cannot be
+facing the workers.{% if not local_scheduler %} An optional `walltime` (HH:MM:SS) sets how long
+each worker's batch job may run; without one it is 30 minutes. Set it no higher than your
+{{ scheduler_slot }} allows.{% endif %} Unknown keys and missing settings are errors. Experiment
+settings, coordinator identity and software versions come from the bundle and cannot be
 overridden in this file.
 
 Stage your experiment data using `{{ experiment_guide }}`, beside this file, before activation.

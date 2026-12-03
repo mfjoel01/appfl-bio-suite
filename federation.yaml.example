@@ -352,6 +352,7 @@ experiments:
     # and requirements-multisusie.txt (docs/experiments/fine-mapping/MULTISUSIE.md).
     fine_mapping_backend: susiex
     fine_mapping_output_dir: null  # or override per run with --results-dir
+    fine_mapping_workers: null     # coordinator processes for the fits; null = 1
     multisusie_rho: 0.75
     multisusie_min_abs_corr: 0.0
     multisusie_min_mac: 0.0

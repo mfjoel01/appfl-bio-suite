@@ -17,9 +17,9 @@ ZIP instead, so that its checksum is bound into the specification, add the publi
 wheel itself:
 
 ```bash
-pip download "appfl-bio-suite==0.3.2" --no-deps -d dist/
+pip download "appfl-bio-suite==0.3.3" --no-deps -d dist/
 appfl-bio-suite experiment package gwas --federation local/federation.yaml \
-  --out local/onboarding --wheel dist/appfl_bio_suite-0.3.2-py3-none-any.whl
+  --out local/onboarding --wheel dist/appfl_bio_suite-0.3.3-py3-none-any.whl
 ```
 
 Use the PyPI wheel rather than one you built locally, so that every partner's checksum
@@ -82,8 +82,12 @@ experiments:
   identity mapping. It accepts tasks only from that client, so you reach it through a
   `--site-credentials` route for the same client.
 
+For a batch-scheduled site, `walltime: "HH:MM:SS"` on the site entry is the job length
+its bundle suggests (30 minutes when unset); the partner can change it in `site.yaml`.
+A full fine-mapping sweep at 50,000 individuals needs more than 30 minutes.
+
 For a host with no batch scheduler (a cloud VM, a workstation), set the site's
-`scheduler: local` and omit `partition`, `queue` and `account`. Workers then run on the
+`scheduler: local` and omit `partition`, `queue`, `account` and `walltime`. Workers then run on the
 endpoint host through parsl's `LocalProvider`, and `join` asks only for the data and
 work directories.
 

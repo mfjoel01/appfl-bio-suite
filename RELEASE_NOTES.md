@@ -1,7 +1,11 @@
-# Unreleased
+# appfl-bio-suite 0.3.3
 
-Fixes from the first live single-user site, a cloud VM running Ubuntu 24.04. Each of
-these stopped or misled the onboarding as written in 0.3.2.
+Fixes from the first live single-user site, a cloud VM running Ubuntu 24.04, each of
+which stopped or misled the onboarding as written in 0.3.2. And a record of where a
+fine-mapping run's time and bytes go, which a deployment report needs and which cannot
+be reconstructed after the run.
+
+## Onboarding
 
 - **Activation no longer reports a dead endpoint as started.** Globus Compute launches
   its interchange as bare `globus-compute-endpoint`, so an endpoint started by absolute
@@ -49,6 +53,48 @@ these stopped or misled the onboarding as written in 0.3.2.
 - `experiment register` accepts a site that names its own `service_account`. It
   compared the receipt with the experiment's default account, which the bundle had
   never recorded for that site, so every such site was refused.
+- **A batch-scheduled site's job length is configurable.** Every generated Slurm or PBS
+  endpoint asked for 30 minutes, and a full fine-mapping sweep at 50,000 individuals
+  takes longer: the task was killed with the job. A site entry's `walltime: "HH:MM:SS"`
+  is now the bundle's suggestion, and the partner can change it in `site.yaml`; 30
+  minutes remains the default. A local site takes none.
+
+## Run telemetry
+
+- **Run telemetry.** The serial and Globus Compute drivers write `run_telemetry.json`
+  beside the run's logs, also when a run fails: each task's dispatch and receipt, each
+  site's own stage times (worker pool start, data checks, moments, packaging), the
+  spooled-result fetch with its throughput, round trips and retries, the coordinator's
+  decode, aggregation, fit and output times, and every failure with its cause and class.
+  `python -m appfl_bio_suite.core.telemetry` summarizes it per site. Sites send their
+  timings as task metadata only when the coordinator asks (`telemetry` in the client
+  config, set by `run`), beside the payload rather than in it: the aggregated moments are
+  byte-for-byte unchanged. `fed_fm_site_summary.csv` gains `UPLINK_BYTES`. **This changes
+  the shipped trainer and loader.**
+- `fine_mapping_workers` in the fine-mapping experiment sets how many processes the
+  coordinator fits instances with (one by default). It is the coordinator's own
+  resource, so it is left out of the bundle digest and can change without new bundles.
+
+## Upgrading from 0.3.2
+
+Every site in a federation runs the same release, and the shipped trainer and loader
+changed. Upgrade partners first and the coordinator last
+(`docs/coordinator/releasing.md`), then regenerate partner bundles with 0.3.3: a partner
+installs the version its bundle names. A single-user site set up with 0.3.2 must re-run
+`site activate` and reinstall the systemd unit. Federation files need no change.
+
+## Installation
+
+Python 3.12 is required:
+
+```bash
+python -m pip install "appfl-bio-suite[all]==0.3.3" \
+    -c https://raw.githubusercontent.com/mfjoel01/appfl-bio-suite/v0.3.3/constraints.txt
+```
+
+Coordinator scripts, example configurations and `federation.yaml.example` are not in the
+wheel. Take them from the `v0.3.3` tag. The MultiSuSiE backend is installed as described
+for 0.3.2, from the `v0.3.3` tag's `requirements-multisusie.txt`.
 
 # appfl-bio-suite 0.3.2
 

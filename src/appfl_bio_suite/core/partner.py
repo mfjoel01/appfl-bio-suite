@@ -165,6 +165,7 @@ def render_context(
         "scheduler_slot": site.scheduler_slot,
         "scheduler_slot_value": site.scheduler_slot_value or "",
         "account": site.account or "",
+        "walltime": site.walltime or "",
         "conda_module": site.conda_module or "",
         "interface": site.interface or "",
         # -- which setup the documents describe ---------------------------

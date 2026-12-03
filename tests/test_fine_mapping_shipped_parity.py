@@ -583,6 +583,74 @@ def test_a_transient_chunk_failure_is_retried(package, tmp_path):
     assert [args[1] for name, args in calls].count(chunk) == 2
 
 
+def test_fetch_stats_record_each_retry_and_its_cause(package, tmp_path):
+    from appfl_bio_suite.core.result_spool import fetch_spooled, spool_info
+
+    info = spool_info(_site_payload(package, tmp_path, result_spool_bytes=1))
+    chunk = max(1, info["size"] // 4)
+    stats = {}
+    fetch_spooled(
+        info,
+        _local_submit(fail_once_at=chunk),
+        tmp_path / "coordinator",
+        chunk_bytes=chunk,
+        log=lambda m: None,
+        stats=stats,
+    )
+    assert stats["verified"] is True and stats["bytes"] == info["size"]
+    assert stats["chunks"] == len(range(0, info["size"], chunk))
+    assert stats["retries"] == [
+        {
+            "offset": chunk,
+            "attempt": 1,
+            "error": "RuntimeError: transient endpoint failure",
+            "retried": True,
+        }
+    ]
+    assert len(stats["chunk_round_trip_s"]) == stats["chunks"]
+    assert stats["seconds"] >= 0
+
+
+def test_run_timings_ride_beside_an_unchanged_payload(package, tmp_path):
+    """The report travels as task metadata; the moments the coordinator pools do not move."""
+    import torch
+
+    plain = _site_payload(package, tmp_path / "plain")
+    timed, metadata = _site_payload(package, tmp_path / "timed", telemetry=True)
+    assert set(timed) == set(plain)
+    for key, tensor in plain.items():
+        assert torch.equal(timed[key], tensor), key
+
+    report = metadata["telemetry"]
+    assert set(metadata) == {"telemetry"}
+    order = [
+        "checks_started_at",
+        "checks_finished_at",
+        "train_started_at",
+        "moments_finished_at",
+        "payload_ready_at",
+        "returned_at",
+    ]
+    stamps = [report[name] for name in order]
+    assert stamps == sorted(stamps), dict(zip(order, stamps, strict=True))
+    assert report["uplink_bytes"] == sum(t.numel() * t.element_size() for t in timed.values())
+    assert report["spooled"] is False and report["spool_bytes"] is None
+    assert report["geno_blocks"] > 0 and report["pheno_blocks"] > 0 and report["loci"] > 0
+    assert report["masked"] is False
+    # Nothing derived from the data: clock readings, counts and sizes only.
+    assert all(isinstance(v, int | float | bool | str | type(None)) for v in report.values())
+
+
+def test_spooled_run_timings_report_the_file(package, tmp_path):
+    from appfl_bio_suite.core.result_spool import spool_info
+
+    handle, metadata = _site_payload(package, tmp_path, result_spool_bytes=1, telemetry=True)
+    info = spool_info(handle)
+    report = metadata["telemetry"]
+    assert report["spooled"] is True and report["spool_bytes"] == info["size"]
+    assert report["payload_ready_at"] <= report["returned_at"]
+
+
 def test_aggregator_refuses_an_unfetched_handle(package, tmp_path):
     from appfl_bio_suite.experiments.fine_mapping.aggregator import FineMappingAggregator
 

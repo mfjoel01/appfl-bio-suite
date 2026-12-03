@@ -238,3 +238,4 @@ def test_the_aggregator_writes_its_site_summary(through_appfl, package):
     summary = pd.read_csv(summary_path)
     assert set(summary["CLIENT_ID"]) == set(scenario.site_ids)
     assert (summary["N_GENO_BLOCKS"] > 0).all()
+    assert (summary["UPLINK_BYTES"] > 0).all(), "the bytes each site sent were not recorded"

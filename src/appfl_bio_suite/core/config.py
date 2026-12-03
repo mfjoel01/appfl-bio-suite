@@ -310,6 +310,10 @@ class Site(_Strict):
     queue: str | None = None
     partition: str | None = None
     account: str | None = None
+    # The batch job a worker runs in: HH:MM:SS. A suggestion the site can change in its
+    # local settings; without one the endpoint asks for 30 minutes, too short for a
+    # full fine-mapping sweep at 50,000 individuals.
+    walltime: str | None = Field(default=None, pattern=r"^\d{1,3}:\d{2}:\d{2}$")
     conda_module: str | None = None
     interface: str | None = None
 
@@ -317,7 +321,7 @@ class Site(_Strict):
     def _scheduler_slot(self) -> Site:
         """SLURM sites use `partition`, PBS sites use `queue`. Catch the mix-up early."""
         if self.scheduler == "local":
-            given = [f for f in ("queue", "partition", "account") if getattr(self, f)]
+            given = [f for f in ("queue", "partition", "account", "walltime") if getattr(self, f)]
             if given:
                 raise ValueError(
                     f"site '{self.id}' is scheduler: local but sets {', '.join(given)}. "
@@ -637,6 +641,9 @@ class Experiment(_Strict):
     # a real federation has no such file and leaves this unset.
     causal_manifest: str | None = None
     fine_mapping_output_dir: str | None = None
+    # Processes the coordinator fits instances with. Its own machine's resource, so it is
+    # left out of the bundle digest and can change without new bundles.
+    fine_mapping_workers: int | None = Field(default=None, gt=0)
     fine_mapping_backend: Literal["susiex", "multisusie"] = "susiex"
     multisusie_rho: float = Field(default=0.75, ge=0, lt=1)
     multisusie_min_abs_corr: float = Field(default=0.0, ge=0, le=1)
