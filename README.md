@@ -123,6 +123,16 @@ appfl-bio-suite run methylation --sample-data
 | Fine-mapping | Three synthetic sites of 500 individuals, 320 variants, three loci, site use terms and a coordinator answer key. Derived from `ci-tiny` with 25,000 bp variant spacing and 20 tag SNPs per window. The default fit requires SuSiEx and PLINK on `PATH`. |
 | Methylation | The `ci-tiny` cohort of 240 samples, 512 CpGs and three classes, with its checksum manifest. |
 
+All four fixtures were generated locally. Heart-disease features come from NumPy
+normal draws with seed 42, with labels computed from the first two features. GWAS uses
+the suite's `synthetic_ld` cohort and generated score weights. Fine-mapping uses the
+`synthetic_hapnest` generator, and methylation uses `synthetic_data` with seed 42.
+Every individual and measurement in these samples is simulated.
+
+The project MIT notice covers the original fixture content. The fine-mapping
+site profiles exercise consent checks using illustrative terms from the GA4GH
+Data Use Ontology. Its vocabulary carries CC BY 4.0 attribution. [Distribution notices](LICENSE)
+
 These fixtures exercise the loaders and local training or analysis pipelines.
 The results go under `local/output/` in the working directory. For repeated methylation
 runs, choose a fresh output directory with `--out-dir`. To inspect the inputs from a

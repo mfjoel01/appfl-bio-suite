@@ -3,3 +3,5 @@ recursive-include partners/templates *.j2 *.py
 include constraints.txt
 include requirements-multisusie.txt
 include CITATION.cff
+include scripts/check_distribution.py
+include scripts/sample-data.sha256

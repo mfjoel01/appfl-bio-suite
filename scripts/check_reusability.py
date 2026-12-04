@@ -70,6 +70,11 @@ SCOPED_EXEMPTIONS = [
         "relationship to those institutions",
     ),
     (
+        "scripts/sample-data.sha256",
+        {"partner institution"},
+        "the inventory records file paths under the synthetic fine-mapping cohort names",
+    ),
+    (
         "src/appfl_bio_suite/experiments/fine_mapping/fedfm/",
         {"cluster hostname"},
         "vendored byte-for-byte from upstream; a docstring there names the cluster it was "
