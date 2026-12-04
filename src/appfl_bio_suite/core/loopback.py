@@ -39,6 +39,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from appfl_bio_suite import sample_data_path
 from appfl_bio_suite.core.config import Federation, FederationError
 
 __all__ = ["loopback_federation", "localize_for_loopback", "default_output_root"]
@@ -93,13 +94,21 @@ def _discover_simulated_sites(experiment: str, data_root: Path) -> list[str]:
 
 
 def loopback_federation(
-    experiment: str, data_root: Path | None = None, out_root: Path | None = None
+    experiment: str,
+    data_root: Path | None = None,
+    out_root: Path | None = None,
+    *,
+    sample_data: bool = False,
 ) -> Federation:
     """Build a complete, valid federation describing simulated sites on this machine.
 
     Used when a serial run finds no federation config, so that the documented
     "prove your install works" flow needs nothing to have been filled in first.
     """
+    if sample_data:
+        if data_root is not None:
+            raise FederationError("Supply either bundled sample data or a data root")
+        data_root = sample_data_path(experiment)
     out_root = Path(out_root) if out_root else default_output_root(experiment)
 
     if experiment in ("gwas", "fine-mapping"):
@@ -142,6 +151,10 @@ def loopback_federation(
         # training twice on the same data, which is not the thing being proved.
         extra = {"dataset": "HeartDisease", "num_clients": 4, "client_weights_mode": "equal"}
         per_site = [{"center": i} for i in range(len(client_ids))]
+        if sample_data:
+            extra["dataset"] = "SyntheticHeartDisease"
+            for site in per_site:
+                site["data_dir"] = str(data_root)
     else:
         raise FederationError(
             f"no loopback federation is defined for experiment '{experiment}'. "

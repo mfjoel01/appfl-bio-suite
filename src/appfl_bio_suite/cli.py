@@ -17,7 +17,7 @@ from pathlib import Path
 
 import click
 
-from appfl_bio_suite import __version__, install_spec
+from appfl_bio_suite import __version__, install_spec, sample_data_path
 from appfl_bio_suite.core.config import FederationError, load_federation
 from appfl_bio_suite.core.experiments import REGISTRY, experiment_names, get_spec
 
@@ -380,15 +380,15 @@ def identity_validate(
 @click.option(
     "--config",
     "variant",
-    default="default",
-    show_default=True,
+    default=None,
+    show_default="loopback with --sample-data, otherwise default",
     help="Server config variant, e.g. 'fedcompass' or 'loopback'.",
 )
 @click.option(
     "--driver",
     type=click.Choice(["globus_compute", "serial", "tes"]),
-    default="globus_compute",
-    show_default=True,
+    default=None,
+    show_default="serial with --sample-data, otherwise globus_compute",
     help="'serial' is the loopback path: all sites in one process, no Globus. 'tes' "
     "dispatches the site stage as GA4GH Task Execution Service tasks; it needs a "
     "published container image and a TES service per site.",
@@ -405,6 +405,11 @@ def identity_validate(
     is_flag=True,
     help="Stream this run onto the federation map (`watch serve`). Never fatal: if "
     "hivewatch is missing the run proceeds without it.",
+)
+@click.option(
+    "--sample-data",
+    is_flag=True,
+    help="Run locally with this experiment's bundled synthetic inputs and loopback config.",
 )
 @click.option(
     "--data-root",
@@ -440,8 +445,9 @@ def identity_validate(
 @click.option("--federation", "federation_path", default=None, help=_FEDERATION_HELP)
 def run_cmd(
     experiment: str,
-    variant: str,
-    driver: str,
+    variant: str | None,
+    driver: str | None,
+    sample_data: bool,
     out_dir: Path | None,
     dry_run: bool,
     watch: bool,
@@ -482,6 +488,18 @@ def run_cmd(
     if experiment != "fine-mapping" and (backend is not None or results_dir is not None):
         raise click.UsageError("--backend and --results-dir apply only to fine-mapping")
 
+    if sample_data:
+        if driver not in (None, "serial") or federation_path or data_root is not None:
+            raise click.UsageError(
+                "--sample-data uses a local serial run and cannot be combined with "
+                "--federation, --data-root, or a remote driver."
+            )
+        driver = "serial"
+        variant = variant or "loopback"
+        click.echo(f"Using bundled synthetic {experiment} data", err=True)
+    driver = driver or "globus_compute"
+    variant = variant or "default"
+
     if get_spec(experiment).serial_runner:
         if site_credentials is not None:
             raise click.ClickException(
@@ -497,7 +515,7 @@ def run_cmd(
                 out_dir=out_dir,
                 dry_run=dry_run,
                 watch=watch,
-                data_root=data_root,
+                data_root=sample_data_path(experiment) if sample_data else data_root,
                 federation_path=federation_path,
             )
         except (ValueError, OSError) as exc:
@@ -509,12 +527,12 @@ def run_cmd(
     from appfl_bio_suite.core.loopback import localize_for_loopback, loopback_federation
 
     loopback = driver == "serial"
-    fed = _load(federation_path, required=not loopback)
+    fed = None if sample_data else _load(federation_path, required=not loopback)
 
     if loopback:
         try:
             if fed is None:
-                fed = loopback_federation(experiment, data_root)
+                fed = loopback_federation(experiment, data_root, sample_data=sample_data)
             else:
                 localize_for_loopback(fed, experiment, data_root)
         except FederationError as exc:

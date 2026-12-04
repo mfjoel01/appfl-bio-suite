@@ -1,0 +1,18 @@
+{
+  "class_weights": null,
+  "classes": 3,
+  "cpgs": 512,
+  "dataset_sha256": "63ee33caaa273de397634ef06f1299ce57bfcbbbce46e763cfda9cd60c4b3552",
+  "experiment": "methylation",
+  "generator_sha256": "cfe21ed706786f35cd71ff5766ae8c0b2024e2b4c820980c69bc175266dbe09a",
+  "missing_fraction": 0.0,
+  "numpy": "1.26.4",
+  "profile_noise": 0.0,
+  "python": "3.12.11",
+  "samples": 240,
+  "scenario": "ci-tiny",
+  "seed": 42,
+  "signal_fraction": 1.0,
+  "stage": "synthetic-cohort",
+  "suite_commit": "6902ef14580248d7f8462c4bf00bdb91ebdf2e81"
+}

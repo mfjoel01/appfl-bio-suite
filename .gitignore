@@ -97,3 +97,13 @@ logs/
 *.pt
 *.pth
 *.npz
+
+# Only these fixed synthetic smoke-test fixtures are distributed in the wheel.
+!src/appfl_bio_suite/experiments/gwas/sample/*/data/EUR.synthetic.100k.ld.maf.bed
+!src/appfl_bio_suite/experiments/gwas/sample/*/data/EUR.synthetic.100k.ld.maf.bim
+!src/appfl_bio_suite/experiments/gwas/sample/*/data/EUR.synthetic.100k.ld.maf.fam
+!src/appfl_bio_suite/experiments/fine_mapping/sample/*/data/site_genotypes.bed
+!src/appfl_bio_suite/experiments/fine_mapping/sample/*/data/site_genotypes.bim
+!src/appfl_bio_suite/experiments/fine_mapping/sample/*/data/site_genotypes.fam
+!src/appfl_bio_suite/experiments/flamby_heart_disease/sample/heart-disease.npz
+!src/appfl_bio_suite/experiments/methylation/sample/cohort.npz

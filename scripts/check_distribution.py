@@ -23,6 +23,10 @@ def main():
             "resources/templates/validate_mapping.py",
             "resources/templates/user_config_template.yaml.j2",
             "experiments/fine_mapping/fedfm/UPSTREAM.json",
+            "experiments/fine_mapping/sample/ground_truth/causal_manifest.tsv",
+            "experiments/flamby_heart_disease/sample/heart-disease.npz",
+            "experiments/gwas/sample/Site1/data/EUR.synthetic.100k.ld.maf.bed",
+            "experiments/methylation/sample/cohort.npz",
         ]:
             assert f"appfl_bio_suite/{suffix}" in names, f"Missing wheel resource: {suffix}"
         for directory, extension in [

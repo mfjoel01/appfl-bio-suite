@@ -159,6 +159,8 @@ def build_client_configs(
             data_kwargs["dataset"] = exp.dataset
             data_kwargs["num_clients"] = exp.num_clients
             data_kwargs["client_id"] = entry.center
+            if exp.dataset == "SyntheticHeartDisease":
+                data_kwargs["data_dir"] = entry.data_dir
         elif experiment == "gwas":
             data_kwargs["data_dir"] = entry.data_dir
             data_kwargs["site_id"] = entry.client_id

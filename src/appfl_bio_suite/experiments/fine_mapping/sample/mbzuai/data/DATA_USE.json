@@ -1,0 +1,16 @@
+{
+  "dataset_id": "fine-mapping/mbzuai",
+  "drs_uri": "drs://drs.local/1a7f8b0b1a6fc9bcdf19dc576e02f8c6c7c24ed94ed47448e7ec281a63f01736",
+  "site": "mbzuai",
+  "description": "SIMULATED DATA. These individuals do not exist and no real consent was given, so these terms are illustrative of a federation's rather than derived from a data access agreement. They are enforced exactly as real terms would be -- which is the point of declaring them on a simulated cohort at all. A real site replaces this file with its own.",
+  "steward": "the coordinator that generated this simulated cohort",
+  "permission": "DUO:0000042",
+  "duo_version": "http://purl.obolibrary.org/obo/duo/releases/2021-02-23/duo.owl",
+  "permission_value": [],
+  "modifiers": [
+    {
+      "id": "DUO:0000019",
+      "value": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "dataset_id": "fine-mapping/anl",
+  "drs_uri": "drs://drs.local/697839fbea6d0219e8a8d722e7890445fd4e378e20c8737102502070b79cf5cb",
+  "site": "anl",
+  "description": "SIMULATED DATA. These individuals do not exist and no real consent was given, so these terms are illustrative of a federation's rather than derived from a data access agreement. They are enforced exactly as real terms would be -- which is the point of declaring them on a simulated cohort at all. A real site replaces this file with its own.",
+  "steward": "the coordinator that generated this simulated cohort",
+  "permission": "DUO:0000042",
+  "duo_version": "http://purl.obolibrary.org/obo/duo/releases/2021-02-23/duo.owl",
+  "permission_value": [],
+  "modifiers": []
+}

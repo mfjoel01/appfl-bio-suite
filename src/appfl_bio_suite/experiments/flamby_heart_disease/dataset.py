@@ -16,7 +16,7 @@ Two consequences, both load-bearing:
 1. **It may only import what the partner has installed.** In particular it must NOT
    import from ``appfl_bio_suite`` -- a partner installs the suite only if we tell them
    to, and the point of keeping this self-contained is that they need not. Standard
-   library plus ``flamby`` is the whole budget here.
+   library and the installed experiment dependencies are available here.
 
    ``tests/test_shipped_modules.py`` enforces this by walking the AST. It is a test
    rather than a note because the failure mode -- a ``ModuleNotFoundError`` on a remote
@@ -47,13 +47,14 @@ def get_dataset(dataset: str, num_clients: int, client_id: int, **kwargs):
     write-up so it is not mistaken for a leak.
 
     Args:
-        dataset: FLamby dataset name. Only ``HeartDisease`` is wired up here.
+        dataset: ``HeartDisease`` for FLamby or ``SyntheticHeartDisease`` for the
+            bundled smoke test. The latter reads heart-disease.npz from ``data_dir``.
         num_clients: The dataset's natural split size, which the loader asserts against.
             NOT the number of participating sites -- three sites drawing from a 4-center
             split is fine.
         client_id: Which center this site trains on.
     """
-    if dataset != "HeartDisease":
+    if dataset not in ("HeartDisease", "SyntheticHeartDisease"):
         raise NotImplementedError(
             f"this experiment package handles 'HeartDisease', not {dataset!r}.\n"
             "FLamby ships six other datasets. Adding one means a new experiment package "
@@ -76,6 +77,21 @@ def get_dataset(dataset: str, num_clients: int, client_id: int, **kwargs):
             f"client_id={client_id} is outside [0, {num_clients}). Each site must be "
             "assigned a distinct center; check the `center` values in federation.yaml."
         )
+
+    if dataset == "SyntheticHeartDisease":
+        from pathlib import Path
+
+        import numpy as np
+        import torch
+        from torch.utils.data import TensorDataset
+
+        with np.load(Path(kwargs["data_dir"]) / "heart-disease.npz", allow_pickle=False) as data:
+            train = TensorDataset(
+                torch.from_numpy(data["train_x"][client_id]),
+                torch.from_numpy(data["train_y"][client_id]),
+            )
+            test = TensorDataset(torch.from_numpy(data["test_x"]), torch.from_numpy(data["test_y"]))
+        return train, test
 
     try:
         from flamby.datasets.fed_heart_disease import FedHeartDisease

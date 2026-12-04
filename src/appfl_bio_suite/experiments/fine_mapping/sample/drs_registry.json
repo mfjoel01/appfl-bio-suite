@@ -1,0 +1,685 @@
+{
+  "drs_version": "1.5.0",
+  "hostname": "drs.local",
+  "created_time": "2026-12-04T20:22:46.561497+00:00",
+  "source": "Bundled synthetic fine-mapping sample",
+  "suite_version": "0.3.3",
+  "objects": {
+    "4eca38a79e896e03f4b83b5410cc423b862344f0c96fab69467ae5af3e7ba23c": {
+      "id": "4eca38a79e896e03f4b83b5410cc423b862344f0c96fab69467ae5af3e7ba23c",
+      "self_uri": "drs://drs.local/4eca38a79e896e03f4b83b5410cc423b862344f0c96fab69467ae5af3e7ba23c",
+      "created_time": "2026-12-04T20:22:46.452224+00:00",
+      "checksums": [
+        {
+          "checksum": "4eca38a79e896e03f4b83b5410cc423b862344f0c96fab69467ae5af3e7ba23c",
+          "type": "sha-256"
+        }
+      ],
+      "size": 21052,
+      "name": "L0000_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "4d6d6a359a1acf826b6d4d9c019dac44756175fd47f88aaa067faefcf0d4064e": {
+      "id": "4d6d6a359a1acf826b6d4d9c019dac44756175fd47f88aaa067faefcf0d4064e",
+      "self_uri": "drs://drs.local/4d6d6a359a1acf826b6d4d9c019dac44756175fd47f88aaa067faefcf0d4064e",
+      "created_time": "2026-12-04T20:22:46.483224+00:00",
+      "checksums": [
+        {
+          "checksum": "4d6d6a359a1acf826b6d4d9c019dac44756175fd47f88aaa067faefcf0d4064e",
+          "type": "sha-256"
+        }
+      ],
+      "size": 20893,
+      "name": "L0001_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "2b968038f7943ac2868ad37394a7065031a1683e797cfcf75228652e6a6c4ddf": {
+      "id": "2b968038f7943ac2868ad37394a7065031a1683e797cfcf75228652e6a6c4ddf",
+      "self_uri": "drs://drs.local/2b968038f7943ac2868ad37394a7065031a1683e797cfcf75228652e6a6c4ddf",
+      "created_time": "2026-12-04T20:22:46.513223+00:00",
+      "checksums": [
+        {
+          "checksum": "2b968038f7943ac2868ad37394a7065031a1683e797cfcf75228652e6a6c4ddf",
+          "type": "sha-256"
+        }
+      ],
+      "size": 21375,
+      "name": "L0002_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "fd2404f2076e41e9afe7af2f9d79df0078d100ce69f3c6103814f62d27ee5ad7": {
+      "id": "fd2404f2076e41e9afe7af2f9d79df0078d100ce69f3c6103814f62d27ee5ad7",
+      "self_uri": "drs://drs.local/fd2404f2076e41e9afe7af2f9d79df0078d100ce69f3c6103814f62d27ee5ad7",
+      "created_time": "2026-12-04T20:22:46.567327+00:00",
+      "checksums": [
+        {
+          "checksum": "b40d067add5a4c83dbed7e93d3f7bb9afb07d597a3ce3bac7b1321a12d8757f6",
+          "type": "sha-256"
+        }
+      ],
+      "size": 63320,
+      "name": "phenotypes",
+      "aliases": [],
+      "contents": [
+        {
+          "name": "L0000_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "4eca38a79e896e03f4b83b5410cc423b862344f0c96fab69467ae5af3e7ba23c",
+          "drs_uri": [
+            "drs://drs.local/4eca38a79e896e03f4b83b5410cc423b862344f0c96fab69467ae5af3e7ba23c"
+          ],
+          "contents": []
+        },
+        {
+          "name": "L0001_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "4d6d6a359a1acf826b6d4d9c019dac44756175fd47f88aaa067faefcf0d4064e",
+          "drs_uri": [
+            "drs://drs.local/4d6d6a359a1acf826b6d4d9c019dac44756175fd47f88aaa067faefcf0d4064e"
+          ],
+          "contents": []
+        },
+        {
+          "name": "L0002_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "2b968038f7943ac2868ad37394a7065031a1683e797cfcf75228652e6a6c4ddf",
+          "drs_uri": [
+            "drs://drs.local/2b968038f7943ac2868ad37394a7065031a1683e797cfcf75228652e6a6c4ddf"
+          ],
+          "contents": []
+        }
+      ]
+    },
+    "28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191": {
+      "id": "28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191",
+      "self_uri": "drs://drs.local/28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191",
+      "created_time": "2026-12-04T20:22:46.531223+00:00",
+      "checksums": [
+        {
+          "checksum": "28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191",
+          "type": "sha-256"
+        }
+      ],
+      "size": 6278,
+      "name": "reference_variants.tsv",
+      "mime_type": "text/tab-separated-values",
+      "aliases": []
+    },
+    "c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3": {
+      "id": "c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3",
+      "self_uri": "drs://drs.local/c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3",
+      "created_time": "2026-12-04T20:22:46.361225+00:00",
+      "checksums": [
+        {
+          "checksum": "c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3",
+          "type": "sha-256"
+        }
+      ],
+      "size": 297,
+      "name": "selected_loci.tsv",
+      "mime_type": "text/tab-separated-values",
+      "aliases": []
+    },
+    "50dd954d17b9e143814a190a0f582e9b09a69ffd5c87ffc2b0b61b4dfa3e7c27": {
+      "id": "50dd954d17b9e143814a190a0f582e9b09a69ffd5c87ffc2b0b61b4dfa3e7c27",
+      "self_uri": "drs://drs.local/50dd954d17b9e143814a190a0f582e9b09a69ffd5c87ffc2b0b61b4dfa3e7c27",
+      "created_time": "2026-12-04T20:22:45.678235+00:00",
+      "checksums": [
+        {
+          "checksum": "50dd954d17b9e143814a190a0f582e9b09a69ffd5c87ffc2b0b61b4dfa3e7c27",
+          "type": "sha-256"
+        }
+      ],
+      "size": 40003,
+      "name": "site_genotypes.bed",
+      "mime_type": "application/vnd.realvnc.bed",
+      "aliases": []
+    },
+    "45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d": {
+      "id": "45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d",
+      "self_uri": "drs://drs.local/45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d",
+      "created_time": "2026-12-04T20:22:45.679235+00:00",
+      "checksums": [
+        {
+          "checksum": "45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d",
+          "type": "sha-256"
+        }
+      ],
+      "size": 6896,
+      "name": "site_genotypes.bim",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "cacb085d3f1ec9ce2aa0f8666363a38a5ebff16f352df8ae449608e8e0e84405": {
+      "id": "cacb085d3f1ec9ce2aa0f8666363a38a5ebff16f352df8ae449608e8e0e84405",
+      "self_uri": "drs://drs.local/cacb085d3f1ec9ce2aa0f8666363a38a5ebff16f352df8ae449608e8e0e84405",
+      "created_time": "2026-12-04T20:22:45.678235+00:00",
+      "checksums": [
+        {
+          "checksum": "cacb085d3f1ec9ce2aa0f8666363a38a5ebff16f352df8ae449608e8e0e84405",
+          "type": "sha-256"
+        }
+      ],
+      "size": 15500,
+      "name": "site_genotypes.fam",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "b82471eecb509f566337095a630b0fb2cbc6684a77ebf8fbeaee8338b63a5094": {
+      "id": "b82471eecb509f566337095a630b0fb2cbc6684a77ebf8fbeaee8338b63a5094",
+      "self_uri": "drs://drs.local/b82471eecb509f566337095a630b0fb2cbc6684a77ebf8fbeaee8338b63a5094",
+      "created_time": "2026-12-04T20:22:45.662235+00:00",
+      "checksums": [
+        {
+          "checksum": "b82471eecb509f566337095a630b0fb2cbc6684a77ebf8fbeaee8338b63a5094",
+          "type": "sha-256"
+        }
+      ],
+      "size": 13024,
+      "name": "site_manifest.tsv",
+      "mime_type": "text/tab-separated-values",
+      "aliases": []
+    },
+    "697839fbea6d0219e8a8d722e7890445fd4e378e20c8737102502070b79cf5cb": {
+      "id": "697839fbea6d0219e8a8d722e7890445fd4e378e20c8737102502070b79cf5cb",
+      "self_uri": "drs://drs.local/697839fbea6d0219e8a8d722e7890445fd4e378e20c8737102502070b79cf5cb",
+      "created_time": "2026-12-04T20:22:46.569420+00:00",
+      "checksums": [
+        {
+          "checksum": "58a5acd0dff37ffcca51e1352f6ed12c27af790a78d58de8b7ea500d613b9026",
+          "type": "sha-256"
+        }
+      ],
+      "size": 145318,
+      "name": "anl",
+      "description": "fine-mapping site bundle for 'anl'",
+      "aliases": [
+        "fine-mapping/anl"
+      ],
+      "contents": [
+        {
+          "name": "phenotypes",
+          "id": "fd2404f2076e41e9afe7af2f9d79df0078d100ce69f3c6103814f62d27ee5ad7",
+          "drs_uri": [
+            "drs://drs.local/fd2404f2076e41e9afe7af2f9d79df0078d100ce69f3c6103814f62d27ee5ad7"
+          ],
+          "contents": []
+        },
+        {
+          "name": "reference_variants.tsv",
+          "id": "28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191",
+          "drs_uri": [
+            "drs://drs.local/28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191"
+          ],
+          "contents": []
+        },
+        {
+          "name": "selected_loci.tsv",
+          "id": "c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3",
+          "drs_uri": [
+            "drs://drs.local/c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.bed",
+          "id": "50dd954d17b9e143814a190a0f582e9b09a69ffd5c87ffc2b0b61b4dfa3e7c27",
+          "drs_uri": [
+            "drs://drs.local/50dd954d17b9e143814a190a0f582e9b09a69ffd5c87ffc2b0b61b4dfa3e7c27"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.bim",
+          "id": "45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d",
+          "drs_uri": [
+            "drs://drs.local/45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.fam",
+          "id": "cacb085d3f1ec9ce2aa0f8666363a38a5ebff16f352df8ae449608e8e0e84405",
+          "drs_uri": [
+            "drs://drs.local/cacb085d3f1ec9ce2aa0f8666363a38a5ebff16f352df8ae449608e8e0e84405"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_manifest.tsv",
+          "id": "b82471eecb509f566337095a630b0fb2cbc6684a77ebf8fbeaee8338b63a5094",
+          "drs_uri": [
+            "drs://drs.local/b82471eecb509f566337095a630b0fb2cbc6684a77ebf8fbeaee8338b63a5094"
+          ],
+          "contents": []
+        }
+      ]
+    },
+    "7ac3d369bb2d92cbb870abe3041bd242c20cd968eb030ca2a30d66eac4e728d0": {
+      "id": "7ac3d369bb2d92cbb870abe3041bd242c20cd968eb030ca2a30d66eac4e728d0",
+      "self_uri": "drs://drs.local/7ac3d369bb2d92cbb870abe3041bd242c20cd968eb030ca2a30d66eac4e728d0",
+      "created_time": "2026-12-04T20:22:46.456224+00:00",
+      "checksums": [
+        {
+          "checksum": "7ac3d369bb2d92cbb870abe3041bd242c20cd968eb030ca2a30d66eac4e728d0",
+          "type": "sha-256"
+        }
+      ],
+      "size": 21191,
+      "name": "L0000_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "c985decdd895c75d0b58a43cac42aee65ffb8b9187e74bdf3fd108e5d7794042": {
+      "id": "c985decdd895c75d0b58a43cac42aee65ffb8b9187e74bdf3fd108e5d7794042",
+      "self_uri": "drs://drs.local/c985decdd895c75d0b58a43cac42aee65ffb8b9187e74bdf3fd108e5d7794042",
+      "created_time": "2026-12-04T20:22:46.487224+00:00",
+      "checksums": [
+        {
+          "checksum": "c985decdd895c75d0b58a43cac42aee65ffb8b9187e74bdf3fd108e5d7794042",
+          "type": "sha-256"
+        }
+      ],
+      "size": 21122,
+      "name": "L0001_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "4dfc24b63cc371c43656cb0bcb0f8b835fae3b06777fd0e835ab6a470c51e5d0": {
+      "id": "4dfc24b63cc371c43656cb0bcb0f8b835fae3b06777fd0e835ab6a470c51e5d0",
+      "self_uri": "drs://drs.local/4dfc24b63cc371c43656cb0bcb0f8b835fae3b06777fd0e835ab6a470c51e5d0",
+      "created_time": "2026-12-04T20:22:46.517223+00:00",
+      "checksums": [
+        {
+          "checksum": "4dfc24b63cc371c43656cb0bcb0f8b835fae3b06777fd0e835ab6a470c51e5d0",
+          "type": "sha-256"
+        }
+      ],
+      "size": 21356,
+      "name": "L0002_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "954157ef122990714570c2be236264e834c9ff6a200d67c6e8a7a6a0f41b913e": {
+      "id": "954157ef122990714570c2be236264e834c9ff6a200d67c6e8a7a6a0f41b913e",
+      "self_uri": "drs://drs.local/954157ef122990714570c2be236264e834c9ff6a200d67c6e8a7a6a0f41b913e",
+      "created_time": "2026-12-04T20:22:46.570762+00:00",
+      "checksums": [
+        {
+          "checksum": "481fbe640aff559e79c3f6975cf9015ef29857f2170cc58649332c832d1ad703",
+          "type": "sha-256"
+        }
+      ],
+      "size": 63669,
+      "name": "phenotypes",
+      "aliases": [],
+      "contents": [
+        {
+          "name": "L0000_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "7ac3d369bb2d92cbb870abe3041bd242c20cd968eb030ca2a30d66eac4e728d0",
+          "drs_uri": [
+            "drs://drs.local/7ac3d369bb2d92cbb870abe3041bd242c20cd968eb030ca2a30d66eac4e728d0"
+          ],
+          "contents": []
+        },
+        {
+          "name": "L0001_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "c985decdd895c75d0b58a43cac42aee65ffb8b9187e74bdf3fd108e5d7794042",
+          "drs_uri": [
+            "drs://drs.local/c985decdd895c75d0b58a43cac42aee65ffb8b9187e74bdf3fd108e5d7794042"
+          ],
+          "contents": []
+        },
+        {
+          "name": "L0002_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "4dfc24b63cc371c43656cb0bcb0f8b835fae3b06777fd0e835ab6a470c51e5d0",
+          "drs_uri": [
+            "drs://drs.local/4dfc24b63cc371c43656cb0bcb0f8b835fae3b06777fd0e835ab6a470c51e5d0"
+          ],
+          "contents": []
+        }
+      ]
+    },
+    "f8c0f00aecd6f3feaae5d89cdfb3fca7d102e80bb2a65a2956a04b39d6d5a1b9": {
+      "id": "f8c0f00aecd6f3feaae5d89cdfb3fca7d102e80bb2a65a2956a04b39d6d5a1b9",
+      "self_uri": "drs://drs.local/f8c0f00aecd6f3feaae5d89cdfb3fca7d102e80bb2a65a2956a04b39d6d5a1b9",
+      "created_time": "2026-12-04T20:22:45.691235+00:00",
+      "checksums": [
+        {
+          "checksum": "f8c0f00aecd6f3feaae5d89cdfb3fca7d102e80bb2a65a2956a04b39d6d5a1b9",
+          "type": "sha-256"
+        }
+      ],
+      "size": 40003,
+      "name": "site_genotypes.bed",
+      "mime_type": "application/vnd.realvnc.bed",
+      "aliases": []
+    },
+    "8cbf0e358fbebab625a59ef64094afcb5c08267eb857419be320533ff60605b6": {
+      "id": "8cbf0e358fbebab625a59ef64094afcb5c08267eb857419be320533ff60605b6",
+      "self_uri": "drs://drs.local/8cbf0e358fbebab625a59ef64094afcb5c08267eb857419be320533ff60605b6",
+      "created_time": "2026-12-04T20:22:45.692235+00:00",
+      "checksums": [
+        {
+          "checksum": "8cbf0e358fbebab625a59ef64094afcb5c08267eb857419be320533ff60605b6",
+          "type": "sha-256"
+        }
+      ],
+      "size": 15500,
+      "name": "site_genotypes.fam",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "1b5a5d8ef27dd8be8527c33200f85f9699311aacdd594b5af8a6f60ffb350fa0": {
+      "id": "1b5a5d8ef27dd8be8527c33200f85f9699311aacdd594b5af8a6f60ffb350fa0",
+      "self_uri": "drs://drs.local/1b5a5d8ef27dd8be8527c33200f85f9699311aacdd594b5af8a6f60ffb350fa0",
+      "created_time": "2026-12-04T20:22:45.664235+00:00",
+      "checksums": [
+        {
+          "checksum": "1b5a5d8ef27dd8be8527c33200f85f9699311aacdd594b5af8a6f60ffb350fa0",
+          "type": "sha-256"
+        }
+      ],
+      "size": 13024,
+      "name": "site_manifest.tsv",
+      "mime_type": "text/tab-separated-values",
+      "aliases": []
+    },
+    "e162cf2cb3a401117530f83938b1f81be17a6f6dc1eb5ca58e7556f9a9db7515": {
+      "id": "e162cf2cb3a401117530f83938b1f81be17a6f6dc1eb5ca58e7556f9a9db7515",
+      "self_uri": "drs://drs.local/e162cf2cb3a401117530f83938b1f81be17a6f6dc1eb5ca58e7556f9a9db7515",
+      "created_time": "2026-12-04T20:22:46.572669+00:00",
+      "checksums": [
+        {
+          "checksum": "699fe2fd0f2aa165599df76ce75aa2017ab3b516a6bee44c79b2830f772bbd82",
+          "type": "sha-256"
+        }
+      ],
+      "size": 145667,
+      "name": "covenant",
+      "description": "fine-mapping site bundle for 'covenant'",
+      "aliases": [
+        "fine-mapping/covenant"
+      ],
+      "contents": [
+        {
+          "name": "phenotypes",
+          "id": "954157ef122990714570c2be236264e834c9ff6a200d67c6e8a7a6a0f41b913e",
+          "drs_uri": [
+            "drs://drs.local/954157ef122990714570c2be236264e834c9ff6a200d67c6e8a7a6a0f41b913e"
+          ],
+          "contents": []
+        },
+        {
+          "name": "reference_variants.tsv",
+          "id": "28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191",
+          "drs_uri": [
+            "drs://drs.local/28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191"
+          ],
+          "contents": []
+        },
+        {
+          "name": "selected_loci.tsv",
+          "id": "c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3",
+          "drs_uri": [
+            "drs://drs.local/c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.bed",
+          "id": "f8c0f00aecd6f3feaae5d89cdfb3fca7d102e80bb2a65a2956a04b39d6d5a1b9",
+          "drs_uri": [
+            "drs://drs.local/f8c0f00aecd6f3feaae5d89cdfb3fca7d102e80bb2a65a2956a04b39d6d5a1b9"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.bim",
+          "id": "45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d",
+          "drs_uri": [
+            "drs://drs.local/45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.fam",
+          "id": "8cbf0e358fbebab625a59ef64094afcb5c08267eb857419be320533ff60605b6",
+          "drs_uri": [
+            "drs://drs.local/8cbf0e358fbebab625a59ef64094afcb5c08267eb857419be320533ff60605b6"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_manifest.tsv",
+          "id": "1b5a5d8ef27dd8be8527c33200f85f9699311aacdd594b5af8a6f60ffb350fa0",
+          "drs_uri": [
+            "drs://drs.local/1b5a5d8ef27dd8be8527c33200f85f9699311aacdd594b5af8a6f60ffb350fa0"
+          ],
+          "contents": []
+        }
+      ]
+    },
+    "a651fc4b6fc45ef26cb64fa73aef7eed7c7b7af0d7a8dd920a31b2242c88b990": {
+      "id": "a651fc4b6fc45ef26cb64fa73aef7eed7c7b7af0d7a8dd920a31b2242c88b990",
+      "self_uri": "drs://drs.local/a651fc4b6fc45ef26cb64fa73aef7eed7c7b7af0d7a8dd920a31b2242c88b990",
+      "created_time": "2026-12-04T20:22:46.460224+00:00",
+      "checksums": [
+        {
+          "checksum": "a651fc4b6fc45ef26cb64fa73aef7eed7c7b7af0d7a8dd920a31b2242c88b990",
+          "type": "sha-256"
+        }
+      ],
+      "size": 21032,
+      "name": "L0000_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "79df2363d3fce9f7e1cf044455f71e5ff1e1547ba0405e737e4cd868211c1214": {
+      "id": "79df2363d3fce9f7e1cf044455f71e5ff1e1547ba0405e737e4cd868211c1214",
+      "self_uri": "drs://drs.local/79df2363d3fce9f7e1cf044455f71e5ff1e1547ba0405e737e4cd868211c1214",
+      "created_time": "2026-12-04T20:22:46.491224+00:00",
+      "checksums": [
+        {
+          "checksum": "79df2363d3fce9f7e1cf044455f71e5ff1e1547ba0405e737e4cd868211c1214",
+          "type": "sha-256"
+        }
+      ],
+      "size": 20781,
+      "name": "L0001_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "8c4c92d6f5cc8adbf2019c0e17e769f0ab7ce3b8d7b07eb79f7a40cfe764252c": {
+      "id": "8c4c92d6f5cc8adbf2019c0e17e769f0ab7ce3b8d7b07eb79f7a40cfe764252c",
+      "self_uri": "drs://drs.local/8c4c92d6f5cc8adbf2019c0e17e769f0ab7ce3b8d7b07eb79f7a40cfe764252c",
+      "created_time": "2026-12-04T20:22:46.521223+00:00",
+      "checksums": [
+        {
+          "checksum": "8c4c92d6f5cc8adbf2019c0e17e769f0ab7ce3b8d7b07eb79f7a40cfe764252c",
+          "type": "sha-256"
+        }
+      ],
+      "size": 21394,
+      "name": "L0002_ncsl1_h2-0.3_rg1_rep0.pheno",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "63e969668cb2c8df3ede68232da4577f5ea95813ced49d0d6d714e3744d6a52c": {
+      "id": "63e969668cb2c8df3ede68232da4577f5ea95813ced49d0d6d714e3744d6a52c",
+      "self_uri": "drs://drs.local/63e969668cb2c8df3ede68232da4577f5ea95813ced49d0d6d714e3744d6a52c",
+      "created_time": "2026-12-04T20:22:46.574020+00:00",
+      "checksums": [
+        {
+          "checksum": "598e489e26bcd1eab8b02d8bef26edbe137fe8c05841e3a041f4509d7ca0fe2d",
+          "type": "sha-256"
+        }
+      ],
+      "size": 63207,
+      "name": "phenotypes",
+      "aliases": [],
+      "contents": [
+        {
+          "name": "L0000_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "a651fc4b6fc45ef26cb64fa73aef7eed7c7b7af0d7a8dd920a31b2242c88b990",
+          "drs_uri": [
+            "drs://drs.local/a651fc4b6fc45ef26cb64fa73aef7eed7c7b7af0d7a8dd920a31b2242c88b990"
+          ],
+          "contents": []
+        },
+        {
+          "name": "L0001_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "79df2363d3fce9f7e1cf044455f71e5ff1e1547ba0405e737e4cd868211c1214",
+          "drs_uri": [
+            "drs://drs.local/79df2363d3fce9f7e1cf044455f71e5ff1e1547ba0405e737e4cd868211c1214"
+          ],
+          "contents": []
+        },
+        {
+          "name": "L0002_ncsl1_h2-0.3_rg1_rep0.pheno",
+          "id": "8c4c92d6f5cc8adbf2019c0e17e769f0ab7ce3b8d7b07eb79f7a40cfe764252c",
+          "drs_uri": [
+            "drs://drs.local/8c4c92d6f5cc8adbf2019c0e17e769f0ab7ce3b8d7b07eb79f7a40cfe764252c"
+          ],
+          "contents": []
+        }
+      ]
+    },
+    "7d1425c09aad2bd85aef41691cfaf38e00af2e73ee0c1657d5b3dad67e2da3c2": {
+      "id": "7d1425c09aad2bd85aef41691cfaf38e00af2e73ee0c1657d5b3dad67e2da3c2",
+      "self_uri": "drs://drs.local/7d1425c09aad2bd85aef41691cfaf38e00af2e73ee0c1657d5b3dad67e2da3c2",
+      "created_time": "2026-12-04T20:22:45.705235+00:00",
+      "checksums": [
+        {
+          "checksum": "7d1425c09aad2bd85aef41691cfaf38e00af2e73ee0c1657d5b3dad67e2da3c2",
+          "type": "sha-256"
+        }
+      ],
+      "size": 40003,
+      "name": "site_genotypes.bed",
+      "mime_type": "application/vnd.realvnc.bed",
+      "aliases": []
+    },
+    "16324deb5c0fe7f07841a9ba24cdb53df8732433c1af99ba06909c27e883948a": {
+      "id": "16324deb5c0fe7f07841a9ba24cdb53df8732433c1af99ba06909c27e883948a",
+      "self_uri": "drs://drs.local/16324deb5c0fe7f07841a9ba24cdb53df8732433c1af99ba06909c27e883948a",
+      "created_time": "2026-12-04T20:22:45.705235+00:00",
+      "checksums": [
+        {
+          "checksum": "16324deb5c0fe7f07841a9ba24cdb53df8732433c1af99ba06909c27e883948a",
+          "type": "sha-256"
+        }
+      ],
+      "size": 15500,
+      "name": "site_genotypes.fam",
+      "mime_type": "application/octet-stream",
+      "aliases": []
+    },
+    "9878e173d170a4be1e13585cf0cc4a449584de9e6346496d88c1e9d1499b546a": {
+      "id": "9878e173d170a4be1e13585cf0cc4a449584de9e6346496d88c1e9d1499b546a",
+      "self_uri": "drs://drs.local/9878e173d170a4be1e13585cf0cc4a449584de9e6346496d88c1e9d1499b546a",
+      "created_time": "2026-12-04T20:22:45.667235+00:00",
+      "checksums": [
+        {
+          "checksum": "9878e173d170a4be1e13585cf0cc4a449584de9e6346496d88c1e9d1499b546a",
+          "type": "sha-256"
+        }
+      ],
+      "size": 13024,
+      "name": "site_manifest.tsv",
+      "mime_type": "text/tab-separated-values",
+      "aliases": []
+    },
+    "1a7f8b0b1a6fc9bcdf19dc576e02f8c6c7c24ed94ed47448e7ec281a63f01736": {
+      "id": "1a7f8b0b1a6fc9bcdf19dc576e02f8c6c7c24ed94ed47448e7ec281a63f01736",
+      "self_uri": "drs://drs.local/1a7f8b0b1a6fc9bcdf19dc576e02f8c6c7c24ed94ed47448e7ec281a63f01736",
+      "created_time": "2026-12-04T20:22:46.575897+00:00",
+      "checksums": [
+        {
+          "checksum": "4600c12d8af382bbfec36091e010dfc9ef801330b7fbb1c9549d20dc1b2ab20b",
+          "type": "sha-256"
+        }
+      ],
+      "size": 145205,
+      "name": "mbzuai",
+      "description": "fine-mapping site bundle for 'mbzuai'",
+      "aliases": [
+        "fine-mapping/mbzuai"
+      ],
+      "contents": [
+        {
+          "name": "phenotypes",
+          "id": "63e969668cb2c8df3ede68232da4577f5ea95813ced49d0d6d714e3744d6a52c",
+          "drs_uri": [
+            "drs://drs.local/63e969668cb2c8df3ede68232da4577f5ea95813ced49d0d6d714e3744d6a52c"
+          ],
+          "contents": []
+        },
+        {
+          "name": "reference_variants.tsv",
+          "id": "28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191",
+          "drs_uri": [
+            "drs://drs.local/28060b7fc870d812e13abfe6c883140f9c44c684ddc839185b787930c8b05191"
+          ],
+          "contents": []
+        },
+        {
+          "name": "selected_loci.tsv",
+          "id": "c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3",
+          "drs_uri": [
+            "drs://drs.local/c22c8d02cfcbab16c1c8313042353c20fad6d96cffa845649b458e933a444ea3"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.bed",
+          "id": "7d1425c09aad2bd85aef41691cfaf38e00af2e73ee0c1657d5b3dad67e2da3c2",
+          "drs_uri": [
+            "drs://drs.local/7d1425c09aad2bd85aef41691cfaf38e00af2e73ee0c1657d5b3dad67e2da3c2"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.bim",
+          "id": "45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d",
+          "drs_uri": [
+            "drs://drs.local/45b49384fe2c9e5cb16681bf52cce554035ebed5d6f4b2f913fed6dfc45d110d"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_genotypes.fam",
+          "id": "16324deb5c0fe7f07841a9ba24cdb53df8732433c1af99ba06909c27e883948a",
+          "drs_uri": [
+            "drs://drs.local/16324deb5c0fe7f07841a9ba24cdb53df8732433c1af99ba06909c27e883948a"
+          ],
+          "contents": []
+        },
+        {
+          "name": "site_manifest.tsv",
+          "id": "9878e173d170a4be1e13585cf0cc4a449584de9e6346496d88c1e9d1499b546a",
+          "drs_uri": [
+            "drs://drs.local/9878e173d170a4be1e13585cf0cc4a449584de9e6346496d88c1e9d1499b546a"
+          ],
+          "contents": []
+        }
+      ]
+    },
+    "03589feed5020ad2232b7cc3be129f5dee8ab82fa0f4e39a863a46964427c494": {
+      "id": "03589feed5020ad2232b7cc3be129f5dee8ab82fa0f4e39a863a46964427c494",
+      "self_uri": "drs://drs.local/03589feed5020ad2232b7cc3be129f5dee8ab82fa0f4e39a863a46964427c494",
+      "created_time": "2026-12-04T20:22:46.524223+00:00",
+      "checksums": [
+        {
+          "checksum": "03589feed5020ad2232b7cc3be129f5dee8ab82fa0f4e39a863a46964427c494",
+          "type": "sha-256"
+        }
+      ],
+      "size": 1034,
+      "name": "causal_manifest.tsv",
+      "mime_type": "text/tab-separated-values",
+      "description": "Ground-truth causal variants. COORDINATOR-ONLY: registered so a result table can name the truth it was scored against, and deliberately not referenced by any site bundle.",
+      "aliases": []
+    }
+  }
+}

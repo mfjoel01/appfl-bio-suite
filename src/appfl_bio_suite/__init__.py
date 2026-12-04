@@ -38,6 +38,16 @@ REPO_URL = "https://github.com/mfjoel01/appfl-bio-suite"
 INSTALL_TAG = f"v{__version__}"
 
 
+def sample_data_path(experiment: str) -> Path:
+    """Return the installed directory of read-only synthetic inputs for an experiment."""
+    from appfl_bio_suite.core.experiments import get_spec
+
+    path = get_spec(experiment).package_path / "sample"
+    if not path.is_dir():
+        raise FileNotFoundError(f"Bundled sample data for {experiment} is missing from {path}")
+    return path
+
+
 def install_spec(extras: str = "") -> str:
     """The pip requirement a partner installs: this exact release, from PyPI.
 
@@ -99,6 +109,7 @@ __all__ = [
     "REPO_URL",
     "__version__",
     "install_spec",
+    "sample_data_path",
     "multisusie_install_hint",
     "release_file_url",
 ]
