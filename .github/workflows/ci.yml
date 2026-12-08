@@ -156,3 +156,23 @@ jobs:
       - run: python -m build
       - run: python -m twine check --strict dist/*
       - run: python scripts/check_distribution.py
+
+  planet9-sdk:
+    # The JS SDK for St. Jude's Planet 9. Node 24 runs the TypeScript sources directly.
+    # The Python test job also runs tests/test_planet9_sdk.py, which needs Node >= 22.13
+    # and is skipped there when the runner's Node is older.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/planet9-js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Unit tests
+        run: node --test test/*.test.ts
+      - name: Browser build
+        run: node scripts/build.mjs
+      - name: Type-check
+        run: npx --yes -p typescript@5.8.3 tsc -p .
