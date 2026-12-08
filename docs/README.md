@@ -14,6 +14,11 @@ and [design evaluation](coordinator/endpoint-sharing-evaluation.md). This opt-in
 avoids a privileged endpoint manager, but remains pending cross-machine and scheduler
 validation. The guides below describe the established onboarding flow.
 
+**In development:** [Planet 9 integration](coordinator/planet9/README.md) runs APPFL
+inside St. Jude's Planet 9 platform, with sites training in the browser. The merge job,
+wire schema and JavaScript SDK run end to end on one machine; nothing has run on Planet 9
+yet.
+
 For portable per-partner ZIPs and guided setup, see
 [coordinator/onboarding.md](coordinator/onboarding.md). This flow currently supports MEP;
 the single-user trial above remains separate.

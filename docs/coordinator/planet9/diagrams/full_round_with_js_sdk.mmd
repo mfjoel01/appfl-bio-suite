@@ -1,0 +1,40 @@
+sequenceDiagram
+  autonumber
+  actor A as FL admin<br/>(Planet 9 FL page)
+  box transparent Site browser (one per site)
+    participant W as Wasm module<br/>(pipeline, local training)
+    participant J as JS SDK for APPFL<br/>(TypeScript, built by Argonne)
+  end
+  participant P as Planet 9 FL API<br/>(login, upload URLs, round status)
+  participant ST as Federation storage<br/>(S3 bucket)
+  participant D as Daemon scheduler
+  A->>D: Start round N: pipeline, sites, round timer, APPFL settings
+  D->>ST: Write round.json,<br/>version N is the current model
+  loop Each selected site, whenever its browser is open
+    J->>P: getConfiguration(federation, site)
+    P-->>J: Round N settings: model version,<br/>local steps, batch size, learning rate
+    J->>P: getGlobalModel(round N)
+    P-->>J: Short-lived read URL for version N
+    J->>ST: Download version N weights
+    J->>W: Pass weights into Wasm<br/>(JS to Wasm copy, benchmark this)
+    W->>W: Train on the site's selected files.<br/>Patient data never leaves the browser
+    W-->>J: Local update and sample count<br/>(Wasm to JS copy, benchmark this)
+    rect rgba(90, 120, 255, 0.10)
+      Note over J,ST: updateGlobalModel() does these four steps
+      J->>P: Ask for an upload URL for site and round N
+      P-->>J: Short-lived upload URL<br/>scoped to this site and round
+      J->>ST: Upload update and metadata<br/>(sample count, local steps, train time)
+      J->>P: Mark this site's upload complete
+    end
+    P-->>J: Status: waiting for other sites
+  end
+  loop every tick (60 s) during round N
+    D->>ST: Have all selected sites uploaded?<br/>Has the round timer run out?
+  end
+  D->>D: Merge round N with APPFL<br/>(the step 1 merge job)
+  D->>ST: Version N+1 becomes<br/>the current model
+  loop Each site polls while its browser is open
+    J->>P: getStatus(round N)
+    P-->>J: Merged, version N+1 is ready
+  end
+  Note over W,D: Round N+1 starts from version N+1.<br/>Sites that don't join FL still run the pipeline offline and never call the SDK.

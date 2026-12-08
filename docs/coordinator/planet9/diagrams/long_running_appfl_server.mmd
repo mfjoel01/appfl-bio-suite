@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant J as Site browser<br/>(JS SDK for APPFL)
+  participant P as Planet 9 FL API
+  participant S as APPFL server<br/>(long-running, beside the daemon)
+  participant ST as Federation storage<br/>(S3 bucket)
+  participant D as Daemon scheduler
+  Note over J,D: Later step. The SDK calls stay the same.<br/>The APPFL scheduler, not a fixed "all sites uploaded" check, decides when to merge.
+  J->>P: updateGlobalModel(round N, site)
+  P->>S: Site X update is at this S3 key<br/>(scoped read credential)
+  S->>ST: Read site X update
+  S->>S: Scheduler holds the update.<br/>FedBuff: merge once K sites are in.<br/>FedCompass: size each site's next job to its speed
+  S-->>P: Pending
+  P-->>J: Waiting for other sites
+  alt enough sites are in
+    S->>S: Aggregator merges the held updates
+    S->>ST: Write version N+1 patch files,<br/>then result.json last
+  else round timer runs out with too few sites
+    S->>D: Warning: too few sites
+    D->>D: Round failed, federation paused<br/>(same as today)
+  end
+  D->>ST: Does result.json exist?<br/>(same watch loop and checks as today)
+  J->>P: getStatus(round N)
+  P-->>J: Version N+1 ready, plus this<br/>site's local steps for round N+1
