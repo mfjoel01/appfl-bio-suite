@@ -1,0 +1,41 @@
+{
+  "$id": "https://appfl.github.io/planet9/v1/error.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The body of every non-2xx response from the Planet 9 FL API.",
+  "properties": {
+    "code": {
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "title": "Code",
+      "type": "string"
+    },
+    "kind": {
+      "const": "planet9.error",
+      "default": "planet9.error",
+      "title": "Kind",
+      "type": "string"
+    },
+    "message": {
+      "maxLength": 4000,
+      "title": "Message",
+      "type": "string"
+    },
+    "retryable": {
+      "default": false,
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ],
+  "title": "ApiError",
+  "type": "object"
+}

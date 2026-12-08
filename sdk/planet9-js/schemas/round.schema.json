@@ -1,0 +1,235 @@
+{
+  "$defs": {
+    "AppflSettings": {
+      "additionalProperties": false,
+      "description": "The ``appfl`` section of ``round.json``: everything the merge job needs to decide.\n\n``client_weights_mode`` sits under ``aggregator_kwargs``, where APPFL reads it.",
+      "properties": {
+        "aggregator": {
+          "default": "FedAvgAggregator",
+          "pattern": "^[A-Z][A-Za-z0-9]{0,63}$",
+          "title": "Aggregator",
+          "type": "string"
+        },
+        "aggregator_kwargs": {
+          "additionalProperties": true,
+          "title": "Aggregator Kwargs",
+          "type": "object"
+        },
+        "max_update_bytes": {
+          "default": 536870912,
+          "minimum": 1,
+          "title": "Max Update Bytes",
+          "type": "integer"
+        },
+        "min_sites": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Sites",
+          "type": "integer"
+        },
+        "state_in": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9._/-]{1,512}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "State In"
+        },
+        "update_kind": {
+          "default": "weights",
+          "enum": [
+            "weights",
+            "delta"
+          ],
+          "title": "Update Kind",
+          "type": "string"
+        }
+      },
+      "title": "AppflSettings",
+      "type": "object"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "A model file in the object store: what it is, and how to check it arrived intact.",
+      "properties": {
+        "bytes": {
+          "minimum": 1,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "format": {
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,31}$",
+          "title": "Format",
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9._/-]{1,512}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "format",
+        "sha256",
+        "bytes"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "TrainingSettings": {
+      "additionalProperties": false,
+      "description": "What one site does locally in a round. ``pipeline`` is opaque to APPFL and the SDK.\n\nIt is handed unchanged to the site's trainer (the Wasm module in Planet 9), which is\nthe only component that knows the model architecture and its preprocessing.",
+      "properties": {
+        "batch_size": {
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "exclusiveMinimum": 0,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "local_epochs": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Epochs"
+        },
+        "local_steps": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Steps"
+        },
+        "pipeline": {
+          "additionalProperties": true,
+          "title": "Pipeline",
+          "type": "object"
+        }
+      },
+      "required": [
+        "batch_size",
+        "learning_rate"
+      ],
+      "title": "TrainingSettings",
+      "type": "object"
+    }
+  },
+  "$id": "https://appfl.github.io/planet9/v1/round.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "``round.json``: one round, fixed when the daemon opens it.",
+  "properties": {
+    "appfl": {
+      "$ref": "#/$defs/AppflSettings"
+    },
+    "base_version": {
+      "minimum": 0,
+      "title": "Base Version",
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "deadline": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deadline"
+    },
+    "federation_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Federation Id",
+      "type": "string"
+    },
+    "kind": {
+      "const": "planet9.round",
+      "default": "planet9.round",
+      "title": "Kind",
+      "type": "string"
+    },
+    "model": {
+      "$ref": "#/$defs/ModelRef"
+    },
+    "output_prefix": {
+      "maxLength": 512,
+      "pattern": "^[A-Za-z0-9._/-]{1,512}$",
+      "title": "Output Prefix",
+      "type": "string"
+    },
+    "round": {
+      "minimum": 1,
+      "title": "Round",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sites": {
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+        "type": "string"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "title": "Sites",
+      "type": "array"
+    },
+    "training": {
+      "$ref": "#/$defs/TrainingSettings"
+    }
+  },
+  "required": [
+    "federation_id",
+    "round",
+    "base_version",
+    "sites",
+    "model",
+    "training",
+    "appfl",
+    "output_prefix",
+    "created_at"
+  ],
+  "title": "RoundManifest",
+  "type": "object"
+}

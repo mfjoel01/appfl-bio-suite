@@ -1,0 +1,117 @@
+{
+  "$id": "https://appfl.github.io/planet9/v1/update.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "``meta.json``: written by a site next to its ``update.bin``.",
+  "properties": {
+    "base_version": {
+      "minimum": 0,
+      "title": "Base Version",
+      "type": "integer"
+    },
+    "bytes": {
+      "minimum": 1,
+      "title": "Bytes",
+      "type": "integer"
+    },
+    "federation_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Federation Id",
+      "type": "string"
+    },
+    "format": {
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,31}$",
+      "title": "Format",
+      "type": "string"
+    },
+    "kind": {
+      "const": "planet9.update",
+      "default": "planet9.update",
+      "title": "Kind",
+      "type": "string"
+    },
+    "local_steps": {
+      "minimum": 0,
+      "title": "Local Steps",
+      "type": "integer"
+    },
+    "round": {
+      "minimum": 1,
+      "title": "Round",
+      "type": "integer"
+    },
+    "sample_count": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sample Count"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sdk_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9A-Za-z.-]+)?$",
+      "title": "Sdk Version",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "site_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Site Id",
+      "type": "string"
+    },
+    "timings_ms": {
+      "maxProperties": 32,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,40}$": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "title": "Timings Ms",
+      "type": "object"
+    },
+    "train_seconds": {
+      "minimum": 0,
+      "title": "Train Seconds",
+      "type": "number"
+    },
+    "update_kind": {
+      "enum": [
+        "weights",
+        "delta"
+      ],
+      "title": "Update Kind",
+      "type": "string"
+    }
+  },
+  "required": [
+    "federation_id",
+    "site_id",
+    "round",
+    "base_version",
+    "update_kind",
+    "format",
+    "sha256",
+    "bytes",
+    "local_steps",
+    "train_seconds",
+    "sdk_version"
+  ],
+  "title": "UpdateMeta",
+  "type": "object"
+}

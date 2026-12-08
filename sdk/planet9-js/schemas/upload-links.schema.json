@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "Link": {
+      "additionalProperties": false,
+      "description": "A short-lived signed object-store link, like an S3 presigned URL.",
+      "properties": {
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "object"
+        },
+        "kind": {
+          "const": "planet9.link",
+          "default": "planet9.link",
+          "title": "Kind",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "GET",
+            "PUT"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "url": {
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "method",
+        "expires_at"
+      ],
+      "title": "Link",
+      "type": "object"
+    }
+  },
+  "$id": "https://appfl.github.io/planet9/v1/upload-links.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Two upload links scoped to one site and one round: the update, then its metadata.",
+  "properties": {
+    "kind": {
+      "const": "planet9.upload-links",
+      "default": "planet9.upload-links",
+      "title": "Kind",
+      "type": "string"
+    },
+    "meta": {
+      "$ref": "#/$defs/Link"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "update": {
+      "$ref": "#/$defs/Link"
+    }
+  },
+  "required": [
+    "update",
+    "meta"
+  ],
+  "title": "UploadLinks",
+  "type": "object"
+}

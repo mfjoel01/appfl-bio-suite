@@ -1,0 +1,254 @@
+{
+  "$defs": {
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "A model file in the object store: what it is, and how to check it arrived intact.",
+      "properties": {
+        "bytes": {
+          "minimum": 1,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "format": {
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,31}$",
+          "title": "Format",
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9._/-]{1,512}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "format",
+        "sha256",
+        "bytes"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "TrainingSettings": {
+      "additionalProperties": false,
+      "description": "What one site does locally in a round. ``pipeline`` is opaque to APPFL and the SDK.\n\nIt is handed unchanged to the site's trainer (the Wasm module in Planet 9), which is\nthe only component that knows the model architecture and its preprocessing.",
+      "properties": {
+        "batch_size": {
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "exclusiveMinimum": 0,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "local_epochs": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Epochs"
+        },
+        "local_steps": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Steps"
+        },
+        "pipeline": {
+          "additionalProperties": true,
+          "title": "Pipeline",
+          "type": "object"
+        }
+      },
+      "required": [
+        "batch_size",
+        "learning_rate"
+      ],
+      "title": "TrainingSettings",
+      "type": "object"
+    }
+  },
+  "$id": "https://appfl.github.io/planet9/v1/configuration.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "``getConfiguration()``: what this site should do now.",
+  "properties": {
+    "base_version": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Base Version"
+    },
+    "deadline": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deadline"
+    },
+    "federation_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Federation Id",
+      "type": "string"
+    },
+    "federation_state": {
+      "enum": [
+        "running",
+        "paused",
+        "finished"
+      ],
+      "title": "Federation State",
+      "type": "string"
+    },
+    "kind": {
+      "const": "planet9.configuration",
+      "default": "planet9.configuration",
+      "title": "Kind",
+      "type": "string"
+    },
+    "max_update_bytes": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Update Bytes"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ModelRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "round": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Round"
+    },
+    "round_state": {
+      "anyOf": [
+        {
+          "enum": [
+            "open",
+            "merging",
+            "merged",
+            "failed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Round State"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected": {
+      "title": "Selected",
+      "type": "boolean"
+    },
+    "site_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Site Id",
+      "type": "string"
+    },
+    "training": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TrainingSettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "update_kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "weights",
+            "delta"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Update Kind"
+    },
+    "uploaded": {
+      "default": false,
+      "title": "Uploaded",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "federation_id",
+    "site_id",
+    "federation_state",
+    "selected"
+  ],
+  "title": "SiteConfiguration",
+  "type": "object"
+}

@@ -1,0 +1,106 @@
+{
+  "$id": "https://appfl.github.io/planet9/v1/status.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "``getStatus()``: where a round stands, from one site's point of view.",
+  "properties": {
+    "federation_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Federation Id",
+      "type": "string"
+    },
+    "federation_state": {
+      "enum": [
+        "running",
+        "paused",
+        "finished"
+      ],
+      "title": "Federation State",
+      "type": "string"
+    },
+    "kind": {
+      "const": "planet9.status",
+      "default": "planet9.status",
+      "title": "Kind",
+      "type": "string"
+    },
+    "new_version": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "New Version"
+    },
+    "next_round": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Next Round"
+    },
+    "round": {
+      "minimum": 1,
+      "title": "Round",
+      "type": "integer"
+    },
+    "round_state": {
+      "enum": [
+        "open",
+        "merging",
+        "merged",
+        "failed"
+      ],
+      "title": "Round State",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected_sites": {
+      "minimum": 1,
+      "title": "Selected Sites",
+      "type": "integer"
+    },
+    "site_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Site Id",
+      "type": "string"
+    },
+    "uploaded": {
+      "title": "Uploaded",
+      "type": "boolean"
+    },
+    "uploaded_sites": {
+      "minimum": 0,
+      "title": "Uploaded Sites",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "federation_id",
+    "site_id",
+    "round",
+    "round_state",
+    "federation_state",
+    "uploaded",
+    "uploaded_sites",
+    "selected_sites"
+  ],
+  "title": "RoundStatus",
+  "type": "object"
+}
