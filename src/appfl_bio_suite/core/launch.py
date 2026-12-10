@@ -536,7 +536,8 @@ def launch(
     The same reasoning extends to the sites, when ``site_check`` is on and the driver is
     Globus Compute: every site is probed at once and held to what this experiment needs
     (core/site_runtime.py) before any task is dispatched. The probes start each site's
-    worker job, which the run's first tasks then reuse.
+    worker job, and an idle job stays up for two minutes, so when the sites answer
+    promptly the run's first tasks reuse it.
     """
     from appfl_bio_suite.core.preflight import run_preflight
     from appfl_bio_suite.core.site_credentials import CREDENTIALS_ENV, load_site_credentials

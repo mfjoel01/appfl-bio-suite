@@ -116,10 +116,12 @@ before dispatching anything, and holds each to:
 | the worker runs as the site's service account | warning |
 
 The site's suite version is reported, never required. The probes go out together and
-start each site's worker job, which the run's first tasks then reuse. A site that has
-not answered within `--site-check-timeout` (600 s) is waiting in its scheduler queue; the
-run launches anyway, since its tasks would wait in the same queue. `--skip-site-check`
-launches without the check.
+start each site's worker job. An idle job stays up for two minutes, so when every site
+answers promptly the run's first tasks reuse it; a site that answered long before the
+slowest one may queue again for the run. A site that has not answered within
+`--site-check-timeout` (600 s) is waiting in its scheduler queue, and the run launches
+anyway, since its tasks would wait in the same queue. `--skip-site-check` launches
+without the check.
 
 What each site ran is written as `site_runtime.json` beside the run's
 `run_telemetry.json`.
