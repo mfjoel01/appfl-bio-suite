@@ -1,0 +1,309 @@
+{
+  "task": "YLD",
+  "runs": [
+    {
+      "pearson_r": 0.5796787223994627,
+      "r2": 0.27221676872096634,
+      "mia_auc": 0.49278234905139445,
+      "mia_tpr_at_1pct_fpr": 0.01174934725848564,
+      "mia_tpr_at_10pct_fpr": 0.09725848563968668,
+      "method": "fedstats-appfl",
+      "epsilon": 0.5,
+      "rep": 0,
+      "sigma": 9.94450465286569,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.5813086496852493,
+      "r2": 0.2808983720333278,
+      "mia_auc": 0.4942659299606651,
+      "mia_tpr_at_1pct_fpr": 0.015013054830287207,
+      "mia_tpr_at_10pct_fpr": 0.10052219321148825,
+      "method": "fedstats-appfl",
+      "epsilon": 0.5,
+      "rep": 1,
+      "sigma": 9.94450465286569,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.5654315703696134,
+      "r2": 0.2713622059477182,
+      "mia_auc": 0.4940788845789391,
+      "mia_tpr_at_1pct_fpr": 0.012402088772845953,
+      "mia_tpr_at_10pct_fpr": 0.10704960835509138,
+      "method": "fedstats-appfl",
+      "epsilon": 0.5,
+      "rep": 2,
+      "sigma": 9.94450465286569,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.5864213917406985,
+      "r2": 0.3109930488811201,
+      "mia_auc": 0.49594039089502284,
+      "mia_tpr_at_1pct_fpr": 0.011096605744125326,
+      "mia_tpr_at_10pct_fpr": 0.09530026109660575,
+      "method": "fedstats-appfl",
+      "epsilon": 1.0,
+      "rep": 0,
+      "sigma": 5.275909854174819,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.588905008823056,
+      "r2": 0.31737501072661367,
+      "mia_auc": 0.49697446638807274,
+      "mia_tpr_at_1pct_fpr": 0.01174934725848564,
+      "mia_tpr_at_10pct_fpr": 0.09138381201044386,
+      "method": "fedstats-appfl",
+      "epsilon": 1.0,
+      "rep": 1,
+      "sigma": 5.275909854174819,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.5763647897861477,
+      "r2": 0.3071722874382765,
+      "mia_auc": 0.4972454478522589,
+      "mia_tpr_at_1pct_fpr": 0.01174934725848564,
+      "mia_tpr_at_10pct_fpr": 0.10574412532637076,
+      "method": "fedstats-appfl",
+      "epsilon": 1.0,
+      "rep": 2,
+      "sigma": 5.275909854174819,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.5957803381923209,
+      "r2": 0.337187859568741,
+      "mia_auc": 0.4977840022087545,
+      "mia_tpr_at_1pct_fpr": 0.009138381201044387,
+      "mia_tpr_at_10pct_fpr": 0.09203655352480418,
+      "method": "fedstats-appfl",
+      "epsilon": 2.0,
+      "rep": 0,
+      "sigma": 2.819676601457357,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.598793001722708,
+      "r2": 0.3424095833072539,
+      "mia_auc": 0.4992407406144973,
+      "mia_tpr_at_1pct_fpr": 0.012402088772845953,
+      "mia_tpr_at_10pct_fpr": 0.09856396866840732,
+      "method": "fedstats-appfl",
+      "epsilon": 2.0,
+      "rep": 1,
+      "sigma": 2.819676601457357,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.589329829243318,
+      "r2": 0.33301112335695593,
+      "mia_auc": 0.49901705308509836,
+      "mia_tpr_at_1pct_fpr": 0.006527415143603133,
+      "mia_tpr_at_10pct_fpr": 0.10378590078328982,
+      "method": "fedstats-appfl",
+      "epsilon": 2.0,
+      "rep": 2,
+      "sigma": 2.819676601457357,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.6100816139163203,
+      "r2": 0.36268587616761205,
+      "mia_auc": 0.4992974081219451,
+      "mia_tpr_at_1pct_fpr": 0.007180156657963447,
+      "mia_tpr_at_10pct_fpr": 0.08616187989556136,
+      "method": "fedstats-appfl",
+      "epsilon": 5.0,
+      "rep": 0,
+      "sigma": 1.2612921961445975,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.6128187486493261,
+      "r2": 0.3668133828115314,
+      "mia_auc": 0.5010033983461609,
+      "mia_tpr_at_1pct_fpr": 0.0097911227154047,
+      "mia_tpr_at_10pct_fpr": 0.09530026109660575,
+      "method": "fedstats-appfl",
+      "epsilon": 5.0,
+      "rep": 1,
+      "sigma": 1.2612921961445975,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.6071948669327475,
+      "r2": 0.3601983832275565,
+      "mia_auc": 0.5004252193416002,
+      "mia_tpr_at_1pct_fpr": 0.014360313315926894,
+      "mia_tpr_at_10pct_fpr": 0.08942558746736293,
+      "method": "fedstats-appfl",
+      "epsilon": 5.0,
+      "rep": 2,
+      "sigma": 1.2612921961445975,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.620966247957477,
+      "r2": 0.3786529097761171,
+      "mia_auc": 0.5005888307916749,
+      "mia_tpr_at_1pct_fpr": 0.01174934725848564,
+      "mia_tpr_at_10pct_fpr": 0.0933420365535248,
+      "method": "fedstats-appfl",
+      "epsilon": 10.0,
+      "rep": 0,
+      "sigma": 0.7069492656684463,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.6225481415347726,
+      "r2": 0.3813075878426516,
+      "mia_auc": 0.5019024091786023,
+      "mia_tpr_at_1pct_fpr": 0.015013054830287207,
+      "mia_tpr_at_10pct_fpr": 0.09856396866840732,
+      "method": "fedstats-appfl",
+      "epsilon": 10.0,
+      "rep": 1,
+      "sigma": 0.7069492656684463,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.619329936535576,
+      "r2": 0.3771190731119157,
+      "mia_auc": 0.5013336037467022,
+      "mia_tpr_at_1pct_fpr": 0.009138381201044387,
+      "mia_tpr_at_10pct_fpr": 0.09530026109660575,
+      "method": "fedstats-appfl",
+      "epsilon": 10.0,
+      "rep": 2,
+      "sigma": 0.7069492656684463,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    },
+    {
+      "pearson_r": 0.6690389782265271,
+      "r2": 0.4451117040037115,
+      "mia_auc": 0.5064064108419855,
+      "mia_tpr_at_1pct_fpr": 0.008485639686684074,
+      "mia_tpr_at_10pct_fpr": 0.08942558746736293,
+      "method": "fedstats-appfl",
+      "epsilon": Infinity,
+      "rep": 0,
+      "sigma": 0.0,
+      "sites": [
+        "site-1",
+        "site-2",
+        "site-3",
+        "site-4",
+        "site-5"
+      ],
+      "upload_bytes_per_site": 301408
+    }
+  ]
+}

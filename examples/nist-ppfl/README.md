@@ -68,6 +68,34 @@ The DP-SGD learning rate was picked per task from {1, 4, 16} on test accuracy at
 which favours the baseline. The summaries' ridge penalty is fixed by a public-data
 split plus a data-independent noise term.
 
+## Running it through APPFL
+
+`run_appfl.py` runs the one-round method as a federated experiment in APPFL. It uses
+the suite's serial driver, which runs APPFL's own `ServerAgent` and `ClientAgent`
+objects. The Globus Compute driver runs the same objects across institutions; here
+all five clients are simulated in one process.
+
+| File | Role |
+| --- | --- |
+| `appfl/dp_ridge_aggregator.py` | Server side. Builds the public-data basis, sends it as the initial global parameters, sums the site releases, fits and scores the model. |
+| `appfl/site_trainer.py` | Client side. Projects the site's own genotypes, adds noise for the site's own (ε, δ), and releases Z'Z and Z'Y once. Self-contained (NumPy, SciPy, PyTorch, APPFL), so it can be shipped to a partner endpoint unchanged. |
+| `appfl/site_dataset.py` | Client side. Loads one site's shard. |
+| `run_appfl.py` | Cuts the five site shards from the benchmark, writes the server and client configs, and runs one APPFL federation per ε and noise draw. |
+| `compare_appfl.py` | Checks the APPFL results against the single-process prototype, run by run. |
+
+All 32 APPFL runs (2 tasks, 6 privacy levels, 3 noise draws) reproduce the prototype's
+results for this method. The largest difference on any metric is 3e-16. Each run takes
+about 14 s, and each site uploads 301 KB (yield) or 343 KB (seed coat), once. The
+results are in `results/appfl/`.
+
+```bash
+PYTHONPATH=src python examples/nist-ppfl/run_appfl.py --data-dir data --task YLD
+python examples/nist-ppfl/compare_appfl.py examples/nist-ppfl/results \
+    local/output/nist-ppfl/appfl YLD
+```
+
+The DP-SGD comparison has not been run through APPFL. It runs only in `prototype.py`.
+
 ## Run it
 
 ```bash
@@ -88,9 +116,9 @@ NumPy array needs and refuses anything else. A `.npy` copy is cached next to eac
 
 ## Scope and caveats
 
-* This is a single-process simulation. `site_moments` is the per-site task, a pure
-  function of a site's shard and public parameters. It is not yet wired to the
-  federation driver.
+* The one-round method runs through APPFL with simulated sites (see above). It has not
+  yet been run across real endpoints with the Globus Compute driver. DP-SGD runs only
+  in the single-process prototype.
 * `dpsgd` uses a linear model. It stands in for the testbed's DP-CNN and does not
   reproduce it. The obvious next step is to feed the same splits through the testbed
   itself.

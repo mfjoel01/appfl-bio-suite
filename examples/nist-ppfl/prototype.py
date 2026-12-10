@@ -359,6 +359,21 @@ def split_sites(n, k, seed, test_fraction):
     return np.array_split(train, k), test
 
 
+def evaluation_split(task, sites, seed):
+    """Site shards, test rows, and the membership-inference member/non-member samples.
+
+    Shared by the single-process prototype and the APPFL run so both are scored on
+    exactly the same rows.
+    """
+    site_idx, test_idx = split_sites(len(task.X_tt), sites, seed, 0.3)
+    train_idx = np.concatenate(site_idx)
+    rng = np.random.default_rng(seed + 1)
+    n_mia = min(len(task.X_ho), len(train_idx))
+    members = rng.choice(train_idx, n_mia, replace=False)
+    nonmembers = rng.choice(len(task.X_ho), n_mia, replace=False)
+    return site_idx, test_idx, members, nonmembers
+
+
 def pick_lambda(task, basis, grid):
     """Choose the ridge penalty on public data only: half fits, half scores."""
     Z = basis.transform(task.X_pub)
@@ -382,12 +397,9 @@ def run(args):
         f"classification={task.classification}  ({time.time() - t0:.0f}s)"
     )
 
-    site_idx, test_idx = split_sites(len(task.X_tt), args.sites, args.seed, 0.3)
+    site_idx, test_idx, members, nonmembers = evaluation_split(task, args.sites, args.seed)
     train_idx = np.concatenate(site_idx)
-    rng = np.random.default_rng(args.seed + 1)
-    n_mia = min(len(task.X_ho), len(train_idx))
-    members = rng.choice(train_idx, n_mia, replace=False)
-    nonmembers = rng.choice(len(task.X_ho), n_mia, replace=False)
+    n_mia = len(members)
 
     basis = fit_public_basis(task, args.n_snps, args.n_pcs)
     Z_tt = basis.transform(task.X_tt)
