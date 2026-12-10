@@ -157,6 +157,75 @@ def verify(state, endpoint_id, runtime_only):
         click.echo("Remote worker verification is still required before this site is ready.")
 
 
+@site.command("update")
+@click.argument("release", required=False)
+@click.option(
+    "--state",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    help="The state directory `join` or `site setup` made.",
+)
+@click.option(
+    "--python",
+    "python",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Instead of --state: the Python of an environment set up by hand.",
+)
+@click.option(
+    "--wheel",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Install this release wheel instead of downloading one.",
+)
+@click.option("--extra", "extras", multiple=True, help="Another package extra to install.")
+@click.option(
+    "--core",
+    is_flag=True,
+    help="Allow changing the versions of installed packages. Only when your coordinator "
+    "asks: it is a coordinated upgrade, and the endpoint restarts afterwards.",
+)
+@click.option("--dry-run", is_flag=True, help="Show what would change, and change nothing.")
+@errors
+def update(release, state, python, wheel, extras, core, dry_run):
+    """Update this site's runtime to RELEASE (default: the newest), in place.
+
+    New experiments and new site code arrive this way: no new endpoint, account or
+    environment. A release that only adds packages installs at any time and needs no
+    restart. One that changes an installed package is refused without --core.
+
+    Run it as the account that ran setup. Do not run it during a run.
+    """
+    # Nothing below may import another appfl_bio_suite module: pip replaces this
+    # package's files partway through, and a fresh import would load the new release's
+    # code into this process alongside the old.
+    result = api.update_site(
+        state=state,
+        python=python,
+        version=release,
+        wheel=wheel,
+        extras=extras,
+        core=core,
+        dry_run=dry_run,
+        on_plan=lambda plan: click.echo(plan.render() + "\n"),
+    )
+    plan = result.plan
+    if not result.installed:
+        if plan.core:
+            click.echo(
+                "This release changes installed packages, so it installs only with --core, "
+                "as part of an upgrade your coordinator coordinates."
+            )
+        click.echo("--dry-run: nothing was changed.")
+        return
+    click.echo(f"\nUpdated to {plan.target}; the runtime matches the release's pins.")
+    if result.restart:
+        click.echo(result.restart)
+    else:
+        click.echo(
+            "No restart needed: no installed package changed version, so the running "
+            "endpoint is unaffected. The next task can use what was added."
+        )
+    click.echo(f"Tell your coordinator this site now runs {plan.target}.")
+
+
 @site.command("check-data")
 @click.argument("bundle", type=click.Path(exists=True, path_type=Path))
 @click.option(

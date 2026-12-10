@@ -75,8 +75,9 @@ def test_smoke_test_installs_the_source_shipping_serializer(monkeypatch):
             self.serializer = None
             executors.append(self)
 
-        def submit(self, fn):
+        def submit(self, fn, *args):
             self.submitted = fn
+            self.args = args
             return _FakeFuture()
 
         def shutdown(self, **kwargs):

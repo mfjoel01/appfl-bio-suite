@@ -14,6 +14,11 @@ of depending on `appfl` rather than forking it. The benefit was never "automatic
 current" — that would reintroduce the exact problem. The benefit is that an upgrade is a
 one-line change you chose, instead of a merge you inherited.
 
+The rule is about moving a pin. A release that moves none, such as one that adds an
+experiment, is additive: sites install it with `site update` whenever they like, with no
+restart. [Updating sites](updating-sites.md) covers both kinds of release and how they
+reach the sites.
+
 ## Upgrading a pin
 
 1. Change the one line in `constraints.txt`, and in `pyproject.toml` if the pin appears
@@ -24,12 +29,19 @@ one-line change you chose, instead of a merge you inherited.
    assert byte-identical output against the pre-migration pipeline, so a change in numpy,
    pandas or pandas-plink that alters a low-order bit will show up there.
 5. Run a loopback federation for both experiments.
-6. **Then** ask every partner to upgrade, and re-run `endpoint smoke` at each site before
-   the next real run.
+6. **Then** release, and ask every partner to run `site update X.Y.Z --core` and restart
+   their endpoint as it prints. Run `endpoint smoke` against every site before the next
+   real run; it reports each site's versions.
 
-Step 6 is the one people skip. Do not skip it.
+Step 6 is the one people skip. `run` now refuses to dispatch to a site whose pins
+differ, so skipping it costs a failed launch rather than a failed round, but do not rely
+on that.
 
 ## Order of operations across a federation
+
+This applies to a release that moves a pin. An additive release has no order: sites
+update when they like, and `run` holds back an experiment only from a site that lacks
+its libraries.
 
 Upgrade the coordinator **last**, not first. A partner on the new version and a
 coordinator on the old one is a state you can fix by finishing the rollout; a coordinator
@@ -131,7 +143,9 @@ because nothing detects it. Cut a new version instead.
 - [ ] `CITATION.cff` version matches `pyproject.toml` and `__version__`, and every
       documented install command names the new version
       (`tests/test_version_is_consistent.py`)
-- [ ] `RELEASE_NOTES.md` describes this release
+- [ ] `RELEASE_NOTES.md` describes this release, and says whether it is additive or
+      moves a pin (any existing line of `constraints.txt` with a new version), which
+      decides whether sites need `site update --core` ([updating-sites.md](updating-sites.md))
 - [ ] After publishing (below): `pip install "appfl-bio-suite[gwas]==X.Y.Z"` from PyPI
       succeeds in a clean 3.12 environment — this is literally a partner's step one, so
       run it as one

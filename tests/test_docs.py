@@ -76,6 +76,7 @@ def test_shared_partner_doc_exists():
         "troubleshooting.md",
         "reference-deployment.md",
         "releasing.md",
+        "updating-sites.md",
         "network-map.md",
         "live-map-aws.md",
         "ga4gh.md",

@@ -119,10 +119,13 @@ def render_context(
         "experiment": experiment,
         "experiment_title": spec.title,
         "experiment_package": spec.package,
-        "partner_extras": ",".join(spec.partner_extras),
+        # The experiment's own extra plus [site], every experiment's site libraries: a
+        # site set up for one experiment can then run the next without installing
+        # anything, and `site update` brings it whatever a later one adds.
+        "partner_extras": ",".join([*spec.partner_extras, "site"]),
         # The full pip requirement, resolved here rather than assembled in the template.
         # A partner copy-pastes this line; it must not be something they compose.
-        "install_spec": install_spec(",".join(spec.partner_extras)),
+        "install_spec": install_spec(",".join([*spec.partner_extras, "site"])),
         "suite_version": __version__,
         "service_account": exp.service_account_for(entry),
         "endpoint_name": exp.endpoint_name,

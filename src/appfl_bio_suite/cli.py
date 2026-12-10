@@ -180,9 +180,15 @@ def endpoint_smoke(
     a mismatch fails the check. On a multi-user endpoint, compare it with the
     experiment's local service account to verify identity mapping.
 
-    Runs no experiment code and touches no data, so it is safe at any time.
+    It also holds the site's runtime to what the experiment needs, as `run` will: the
+    federation's pinned versions, the modules the experiment's site code imports, and
+    read access to its data_dir. A failure there is fixed by `site update` at the site,
+    or by staging the data.
+
+    Runs no experiment code and reads no data, so it is safe at any time.
     """
     from appfl_bio_suite.core.endpoint import smoke_test
+    from appfl_bio_suite.core.site_runtime import compare, requirements, summary
 
     fed = _load(federation_path)
     targets = _resolve_targets(fed, experiment, site)
@@ -190,10 +196,14 @@ def endpoint_smoke(
         raise click.ClickException("no endpoints matched. Check --experiment and SITE.")
 
     expected = {}
-    for exp in fed.experiments.values():
+    # What each target is held to: its experiment's requirements and site entry.
+    held_to = {}
+    for name, exp in fed.experiments.items():
         for entry in exp.sites:
             if entry.endpoint_uuid:
                 expected[entry.endpoint_uuid] = exp.service_account_for(entry)
+            held_to[f"{name}/{entry.client_id}"] = (name, entry)
+    required_for = {}
 
     credentials = _endpoint_credentials(site_credentials, targets)
     failed = False
@@ -204,8 +214,26 @@ def endpoint_smoke(
             continue
         click.echo(f"submitting to {label} ({uuid}) ...")
         kwargs = {"client": credentials[uuid].client()} if credentials else {}
-        result = smoke_test(uuid, label=label, timeout=timeout, **kwargs)
+        exp_name, entry = held_to.get(label, (None, None))
+        if exp_name not in required_for:
+            required_for[exp_name] = requirements(exp_name)
+        required = required_for[exp_name]
+        data_dir = entry.data_dir if entry is not None else None
+        result = smoke_test(
+            uuid,
+            label=label,
+            timeout=timeout,
+            packages=required.packages,
+            modules=required.modules,
+            readable=[data_dir] if data_dir else [],
+            **kwargs,
+        )
         click.echo(result.render())
+        if result.ok:
+            click.echo(f"      runs {summary(result.payload or {})}")
+            for finding in compare(result.payload or {}, required, data_dir=data_dir):
+                click.echo(f"      {'FAIL' if finding.level == 'fail' else 'warn'}: {finding.text}")
+                failed |= finding.level == "fail"
 
         if result.ok:
             want = credentials[uuid].expected_user if credentials else expected.get(uuid)
@@ -396,6 +424,19 @@ def identity_validate(
     default=None,
     help="Fine-mapping only: write results to a fresh directory.",
 )
+@click.option(
+    "--skip-site-check",
+    is_flag=True,
+    help="Launch without first probing every site's runtime and data directory.",
+)
+@click.option(
+    "--site-check-timeout",
+    default=600.0,
+    show_default=True,
+    type=click.FloatRange(min=1),
+    help="Seconds to wait for the site probes, which run in parallel. A site that has "
+    "not answered by then is waiting in its queue; the run launches anyway.",
+)
 @click.option("--federation", "federation_path", default=None, help=_FEDERATION_HELP)
 def run_cmd(
     experiment: str,
@@ -409,12 +450,19 @@ def run_cmd(
     backend: str | None,
     results_dir: Path | None,
     site_credentials: Path | None,
+    skip_site_check: bool,
+    site_check_timeout: float,
 ) -> None:
     """Run an experiment.
 
     Resolves federation.yaml into APPFL server and client configs, runs a preflight, and
     launches. --dry-run stops after writing the configs, which is the fastest way to see
     exactly what a partner's endpoint will be sent.
+
+    Before dispatching, every site is probed at once and held to what the experiment
+    needs: pinned versions, the modules its site code imports, and a readable data_dir.
+    Any site that fails stops the launch; what each site ran is saved beside the run's
+    logs as site_runtime.json.
 
     \b
     --driver serial is the loopback path and needs no federation config at all: it
@@ -494,6 +542,8 @@ def run_cmd(
             driver=driver,
             watch=watch,
             site_credentials=site_credentials,
+            site_check=not skip_site_check,
+            site_check_timeout=site_check_timeout,
         )
     except (ValueError, RuntimeError, OSError) as exc:
         # Everything `launch` raises itself is a problem with what it was asked to

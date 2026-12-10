@@ -281,7 +281,8 @@ def test_launch_passes_manifest_only_in_coordinator_environment(manifest, monkey
             sites=[SimpleNamespace(endpoint_uuid=e) for e in ENDPOINTS]
         )
     )
-    assert launch.launch(fed, "gwas", site_credentials=manifest) == 0
+    # The pre-run site check probes endpoints; tests/test_site_runtime.py covers it.
+    assert launch.launch(fed, "gwas", site_credentials=manifest, site_check=False) == 0
     assert calls[0][1]["APPFL_BIO_SUITE_GLOBUS_CREDENTIALS"] == str(manifest.resolve())
     assert "fake-secret" not in repr(calls[0][0])
     assert "credentials" not in repr(run.client_configs)

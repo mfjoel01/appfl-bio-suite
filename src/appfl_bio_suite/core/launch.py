@@ -524,21 +524,29 @@ def launch(
     driver: str = "globus_compute",
     watch: bool = False,
     site_credentials: Path | None = None,
+    site_check: bool = True,
+    site_check_timeout: float = 600.0,
 ) -> int:
     """Resolve, write, and run. Returns the driver's exit code.
 
     Preflight runs first and a hard failure stops the launch. That ordering is the
     valuable part of the shell launchers this replaces: it is much cheaper to be told
     the environment is wrong now than to find out from a worker three time zones away.
+
+    The same reasoning extends to the sites, when ``site_check`` is on and the driver is
+    Globus Compute: every site is probed at once and held to what this experiment needs
+    (core/site_runtime.py) before any task is dispatched. The probes start each site's
+    worker job, which the run's first tasks then reuse.
     """
     from appfl_bio_suite.core.preflight import run_preflight
     from appfl_bio_suite.core.site_credentials import CREDENTIALS_ENV, load_site_credentials
 
     credential_path = site_credentials or os.environ.get(CREDENTIALS_ENV)
+    credentials = None
     if credential_path:
         if driver != "globus_compute":
             raise ValueError("Site credentials apply only to the globus_compute driver.")
-        load_site_credentials(
+        credentials = load_site_credentials(
             credential_path,
             # Registered sites only. One still onboarding is refused by name further
             # down, which is a better message than a missing-route error for `None`.
@@ -592,6 +600,26 @@ def launch(
     if dry_run:
         print("\n--dry-run: stopping before launch.", file=sys.stderr)
         return 0
+
+    if driver == "globus_compute" and site_check:
+        from appfl_bio_suite.core.site_runtime import check_experiment_sites
+
+        check = check_experiment_sites(
+            federation, experiment, credentials=credentials, timeout=site_check_timeout
+        )
+        print(check.render(), file=sys.stderr)
+        logs = (run.server_config or {}).get("server_configs", {}).get("logging_output_dirname")
+        try:
+            print(f"site runtimes: {check.write(Path(logs) if logs else out_dir)}", file=sys.stderr)
+        except OSError as exc:
+            print(f"site runtimes not recorded: {exc}", file=sys.stderr)
+        if not check.ok:
+            print(
+                "\nSite check failed; not launching. Fix the sites above, or launch anyway "
+                "with --skip-site-check.",
+                file=sys.stderr,
+            )
+            return 1
 
     cmd = _driver_command(driver, server_path, client_path, run.server_config, sidecar)
     print(f"\nlaunching: {shlex.join(cmd)}\n", file=sys.stderr)

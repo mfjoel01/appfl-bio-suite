@@ -41,8 +41,8 @@ __all__ = [
 DEFAULT_TIMEOUT = 300.0
 
 
-def where_am_i() -> dict[str, str]:
-    """Run on the worker and report where it landed.
+def where_am_i(packages=(), modules=(), readable=()) -> dict:
+    """Run on the worker and report where it landed, and what it can use.
 
     Imports live inside the function because this is serialized and shipped to a remote
     interpreter -- it must not close over anything from the sending process. That is
@@ -53,18 +53,57 @@ def where_am_i() -> dict[str, str]:
     the experiment's service account, not the account that started the endpoint. If it is
     the latter, identity mapping was skipped and the endpoint is accepting you for the
     wrong reason.
+
+    The rest is what ``core/site_runtime.py`` holds a site to. ``packages`` are
+    distribution names, reported with their installed versions. ``modules`` are import
+    names, reported with whether they resolve and which distribution provides them;
+    FLamby is installed by a ``.pth`` file and has no distribution, which is why
+    importability is asked separately. ``readable`` are directories checked for read
+    access. Nothing is imported and no file is opened.
     """
     import getpass
+    import importlib.metadata
+    import importlib.util
     import os
     import platform
     import sys
 
-    return {
+    report = {
         "node": platform.node(),
         "user": getpass.getuser(),
         "cwd": os.getcwd(),
         "python": sys.version.split()[0],
     }
+    if packages:
+        versions = {}
+        for name in packages:
+            try:
+                versions[name] = importlib.metadata.version(name)
+            except importlib.metadata.PackageNotFoundError:
+                versions[name] = None
+        report["versions"] = versions
+    if modules:
+        providers = importlib.metadata.packages_distributions()
+        found = {}
+        for name in modules:
+            try:
+                present = importlib.util.find_spec(name) is not None
+            except (ImportError, ValueError):
+                present = False
+            distribution = (providers.get(name) or [None])[0]
+            version = None
+            if present and distribution:
+                try:
+                    version = importlib.metadata.version(distribution)
+                except importlib.metadata.PackageNotFoundError:
+                    pass
+            found[name] = {"found": present, "distribution": distribution, "version": version}
+        report["modules"] = found
+    if readable:
+        report["readable"] = {
+            path: os.path.isdir(path) and os.access(path, os.R_OK | os.X_OK) for path in readable
+        }
+    return report
 
 
 @dataclass
@@ -135,12 +174,20 @@ def get_status(uuid: str, label: str = "", *, client=None) -> EndpointStatus:
 
 
 def smoke_test(
-    uuid: str, label: str = "", timeout: float = DEFAULT_TIMEOUT, *, client=None
+    uuid: str,
+    label: str = "",
+    timeout: float = DEFAULT_TIMEOUT,
+    *,
+    client=None,
+    packages=(),
+    modules=(),
+    readable=(),
 ) -> SmokeResult:
     """Submit a trivial task and wait for it to come back.
 
-    Runs no experiment code and touches no data, so it is safe to run against a partner's
-    endpoint at any time -- including before they have staged anything.
+    Runs no experiment code and reads no data, so it is safe to run against a partner's
+    endpoint at any time -- including before they have staged anything. ``packages``,
+    ``modules`` and ``readable`` are passed to :func:`where_am_i`.
 
     THE PROBE SHIPS ITS OWN SOURCE
     ------------------------------
@@ -171,7 +218,7 @@ def smoke_test(
     executor.task_group_id = None
     executor.serializer = ComputeSerializer(strategy_code=CombinedCode())
     try:
-        future = executor.submit(where_am_i)
+        future = executor.submit(where_am_i, list(packages), list(modules), list(readable))
         payload = future.result(timeout=timeout)
         return SmokeResult(
             uuid=uuid, label=label, ok=True, elapsed=time.time() - started, payload=payload

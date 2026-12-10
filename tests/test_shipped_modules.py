@@ -43,6 +43,7 @@ import sys
 import pytest
 
 from appfl_bio_suite.core.experiments import REGISTRY, ExperimentSpec
+from appfl_bio_suite.core.site_runtime import OPTIONAL_IMPORTS
 
 # Third-party packages a partner installs as part of an experiment's extra. Keep this
 # tight: every addition is something a partner must have for the experiment to run, and
@@ -69,7 +70,10 @@ ALLOWED_THIRD_PARTY = {
 # imported inside `if use_cuml:`. A partner who never enables it never needs the package.
 # Keeping the capability costs nothing as long as the import stays deferred -- which is
 # exactly what test_optional_imports_are_deferred checks.
-OPTIONAL_THIRD_PARTY = {"cuml"}
+#
+# Shared with core/site_runtime.py, which leaves these out of what `run` requires a site
+# to have, so the two cannot disagree about what is optional.
+OPTIONAL_THIRD_PARTY = set(OPTIONAL_IMPORTS)
 
 FORBIDDEN_ROOTS = {"appfl_bio_suite"}
 

@@ -12,7 +12,10 @@ appfl-bio-suite experiment package gwas --federation local/federation.yaml \
 ```
 
 Without `--wheel`, partners install the pinned release from PyPI
-(`appfl-bio-suite[<extras>]==<this version>`) during setup. To ship the code inside the
+(`appfl-bio-suite[<experiment>,site]==<this version>`) during setup. The `site` extra
+holds every experiment's site libraries, so the same runtime serves any later
+experiment; see [updating sites](updating-sites.md) for adding one to a site that is
+already onboarded, and for moving sites to a new release. To ship the code inside the
 ZIP instead, so that its checksum is bound into the specification, add the published
 wheel itself:
 

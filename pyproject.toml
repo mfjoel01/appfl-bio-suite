@@ -135,6 +135,18 @@ finemapping-sim = [
     "Jinja2>=3.1,<4",
 ]
 
+# What EVERY site installs: the site libraries of every experiment above, so that one
+# runtime runs any of them. A site set up once then joins a new experiment without
+# installing anything, and `appfl-bio-suite site update` brings it whatever a later
+# release adds. The per-experiment extras stay for an install that wants only one.
+#
+# Still partner-safe: it is the union of the partner extras, so nothing coordinator-only
+# (simulation, plotting, SuSiEx) comes with it. FLamby itself is installed by hand, as
+# its guide describes; this brings only what FLamby imports.
+site = [
+    "appfl-bio-suite[flamby,gwas,finemapping]",
+]
+
 # Coordinator dependencies for MultiSuSiE; install the backend separately with
 # requirements-multisusie.txt (PyPI metadata cannot contain direct Git URLs).
 multisusie = [
