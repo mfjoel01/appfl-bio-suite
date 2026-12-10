@@ -251,6 +251,46 @@ Send the resulting `registration.json` to the coordinator. It records local veri
 the coordinator then verifies a real remote worker before accepting the registration.
 Use `--runtime-only` to check local runtime access without producing a receipt.
 
+## Updating
+
+New experiments and fixes arrive as new releases of the suite. An update installs a
+release into this runtime in place. The endpoint, its UUID, the service account and the
+state directory stay as they are, so nothing above is repeated.
+
+Run it as the account that ran setup, with the runtime's own executable, between runs:
+
+```bash
+/shared/project/onboarding/runtime/bin/appfl-bio-suite site update \
+  --state /shared/project/onboarding
+```
+
+Without a version it installs the newest release. Your coordinator may name one instead
+(`site update 1.2.3 --state ...`), or send a wheel to pass with `--wheel PATH`. Add
+`--dry-run` to see what would change without changing anything.
+
+The command asks pip what the release would install before installing it:
+
+- **It only adds packages.** This is the usual case: a new experiment's libraries, or new
+  code for the site. The release installs at once, and no restart is needed, because no
+  package the running endpoint has loaded changes version.
+- **It changes the version of an installed package.** The command lists those packages
+  and stops without changing anything. That is a coordinated upgrade: every site moves
+  together with the coordinator. When your coordinator asks, run the same command with
+  `--core`, then restart the endpoint with the command it prints{% if not single_user %}
+  (as root){% endif %}.
+
+A release that needs a different Python minor version cannot be installed in place, and
+the command says so; your coordinator then sends a new bundle.
+
+The update is recorded in `runtime.json` in the state directory. The bundle and its
+digest are unchanged. After an update, use the runtime's own `appfl-bio-suite`, as above,
+for `site verify` and `site activate`: the bootstrap environment still holds the older
+release and refuses this installation, naming the right executable.
+
+Before each run the coordinator checks every site's versions, the modules the
+experiment's code imports, and access to its data directory. A site that needs an
+update is told which command to run.
+
 ## What readiness means
 
 The remote probe checks the actual POSIX account, Python and pinned runtime versions,

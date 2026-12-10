@@ -107,12 +107,13 @@ from here to a running experiment across institutions you recruit yourself.
 ```
 appfl-bio-suite preflight [--experiment X]          environment, pins, configs, endpoints
 appfl-bio-suite endpoint status [SITE]              is it online
-appfl-bio-suite endpoint smoke [SITE]               round-trip: does it actually work
+appfl-bio-suite endpoint smoke [SITE]               round-trip, and what the site runs
 appfl-bio-suite identity validate <mapping.json>    catch mapping bugs offline, in a second
 appfl-bio-suite simulate EXPERIMENT --scenario NAME  generate and split synthetic data
-appfl-bio-suite run EXPERIMENT                      run it
+appfl-bio-suite run EXPERIMENT                      check every site, then run it
 appfl-bio-suite experiment package EXPERIMENT ...   one onboarding ZIP per partner
 appfl-bio-suite partner-bundle EXPERIMENT --site X  a partner's manual-setup bundle
+appfl-bio-suite site update [VERSION] --state DIR   a partner moves to a new release, in place
 appfl-bio-suite watch build | serve | export        the federation, on a map
 appfl-bio-suite ga4gh duo | drs | trs | tes         data use, data objects, tools, tasks
 ```

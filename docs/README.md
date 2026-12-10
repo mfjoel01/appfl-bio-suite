@@ -39,6 +39,8 @@ Read in this order:
    dispatch that tool to a site that speaks TES.
 7. [coordinator/releasing.md](coordinator/releasing.md) — upgrading pins without breaking
    the federation.
+8. [coordinator/updating-sites.md](coordinator/updating-sites.md) — how new experiments
+   and releases reach sites that are already set up, and the check `run` makes first.
 
 ## I am a partner site
 

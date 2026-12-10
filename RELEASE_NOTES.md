@@ -1,3 +1,45 @@
+# Unreleased
+
+A site now sets up its endpoint once. New experiments and fixes reach it as releases
+installed in place, and every run checks first that each site has what the experiment
+needs. Additive: no pin in `constraints.txt` moves.
+
+## Updating sites
+
+- **`appfl-bio-suite site update [VERSION]`** installs a release into an existing
+  runtime, in place: `--state` for one made by `join` or `site setup`, `--python` for an
+  environment built by hand. The endpoint, its UUID, the service account and the bundle
+  are untouched; the update is recorded in the state directory's `runtime.json`.
+- It asks pip what the release would install before installing it. A release that only
+  adds packages installs at once, with no restart. One that changes an installed
+  package's version is a coordinated upgrade: it is refused, with nothing changed, unless
+  `--core` is given, and the command then prints how this site restarts its endpoint.
+  `--dry-run` shows the plan alone.
+- The release's own `constraints.txt` is read from its wheel, so an update needs only the
+  package index, or a wheel passed with `--wheel`.
+- **Every site installs the new `[site]` extra**, the union of every experiment's site
+  libraries, so a runtime set up for one experiment runs the others. A test fails when an
+  experiment's shipped code imports something `[site]` does not provide.
+- A site already onboarded can join another experiment with its existing endpoint:
+  [updating sites](docs/coordinator/updating-sites.md) describes the `federation.yaml`
+  entry and what to agree with the partner first.
+- **Sites on 0.3.3 get `site update` once** by installing this release in their bootstrap
+  environment and running `bootstrap/bin/appfl-bio-suite site update X.Y.Z --state
+  <state>`; from then on the runtime's own copy does it.
+
+## Checking sites before a run
+
+- **`run` probes every site at once before dispatching** and stops the launch if one
+  has a different Python minor version, a skewed serialization-critical pin, a missing
+  module that the experiment's shipped code imports, or an unreadable `data_dir`. Other
+  differences are warnings. A site still waiting in its scheduler queue does not stop
+  the launch. `--skip-site-check` and `--site-check-timeout` control it.
+- What a site must provide is read from the experiment's shipped modules, so a new
+  experiment needs no list kept by hand. The site's suite version is reported, never
+  required: shipped code does not use it.
+- What each site ran is saved as `site_runtime.json` beside the run's telemetry.
+- **`endpoint smoke` reports each site's versions** and fails on the same problems.
+
 # appfl-bio-suite 0.3.3
 
 Fixes from the first live single-user site, a cloud VM running Ubuntu 24.04, each of

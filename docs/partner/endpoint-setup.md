@@ -73,10 +73,24 @@ on your cluster runs on CPU, and the default build adds about 3 GB of GPU librar
 download that would never be used. Every version is otherwise identical.
 
 The suite is installed from [PyPI](https://pypi.org/project/appfl-bio-suite/) at one
-exact version, `{{ suite_version }}`. Every site in this federation installs that same
-release, so every site is running identical code. Please do not drop the `=={{ suite_version }}`,
-substitute a different version or a git checkout, or run `pip install --upgrade` — if you
-think you need a different version, tell us and we will move the whole federation at once.
+exact version, `{{ suite_version }}`, with every experiment's site libraries, so this
+environment can run any experiment in the federation. Please do not drop the
+`=={{ suite_version }}`, substitute a git checkout, or run `pip install --upgrade`: a bare
+upgrade can move the pinned packages underneath a running endpoint.
+
+To update later, for a new experiment or a fix, use the suite's own command with
+`{{ conda_env }}` active, between runs:
+
+```bash
+appfl-bio-suite site update --python "$(which python)"
+```
+
+It installs the newest release (or the one named, `site update 1.2.3 ...`) with that
+release's pins, and needs no restart when the release only adds packages. A release that
+would change an installed package's version is refused without changing anything. That
+is a coordinated upgrade: the whole federation moves at once, and when we ask you run
+the same command with `--core` and restart the endpoint. Add `--dry-run` to see what
+would change.
 
 Verify:
 

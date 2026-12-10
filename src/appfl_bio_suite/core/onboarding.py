@@ -183,6 +183,31 @@ class Receipt(Model):
     status: Literal["locally_verified"] = "locally_verified"
 
 
+class RuntimeRecord(Model):
+    """What `site update` last installed into a state directory's runtime.
+
+    The bundle stays exactly as the coordinator packaged it -- receipts and the remote
+    probe bind to its digest -- so the release a runtime has moved on to is recorded
+    beside it rather than written into it.
+    """
+
+    schema_version: Literal[1] = 1
+    suite_version: str
+    previous_suite_version: str
+    versions: dict[str, str]
+    constraints: dict[str, str]
+    extras: list[str]
+    updated_at: str
+
+
+RUNTIME_RECORD = "runtime.json"
+
+
+def load_runtime(state: Path) -> RuntimeRecord | None:
+    path = state / RUNTIME_RECORD
+    return RuntimeRecord.model_validate_json(path.read_text()) if path.exists() else None
+
+
 def digest(bundle: Bundle) -> str:
     canonical = json.dumps(bundle.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()
@@ -219,19 +244,8 @@ def write_specification(
             name, version = line.split("==")
             pins[name] = version
     # Check every package involved in serialization and endpoint operation.
-    required = (
-        "globus-compute-sdk",
-        "globus-compute-endpoint",
-        "globus-compute-common",
-        "globus-sdk",
-        "globus-identity-mapping",
-        "dill",
-        "appfl",
-        "torch",
-        "numpy",
-        "parsl",
-        "click",
-    )
+    from appfl_bio_suite.core.site_runtime import RUNTIME_PACKAGES as required
+
     defaults = {}
     if context["scheduler"] != "local":
         defaults["account"] = context["account"]
@@ -300,7 +314,13 @@ def experiment_digest(federation, experiment: str, client_id: str) -> str:
     return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
 
 
-def read_bundle(path: Path) -> Bundle:
+def read_bundle(path: Path, *, check_version: bool = True) -> Bundle:
+    """Read and validate a specification.
+
+    ``check_version`` refuses a bundle from another release. A state directory turns it
+    off: after `site update` its runtime runs a newer release than its bundle, and
+    :func:`load_state` checks against that instead.
+    """
     if path.is_dir():
         path = path / "onboarding.json"
     if path.suffix == ".zip":
@@ -321,7 +341,7 @@ def read_bundle(path: Path) -> Bundle:
     else:
         raw = path.read_bytes()
     bundle = Bundle.model_validate_json(raw)
-    if bundle.suite_version != __version__:
+    if check_version and bundle.suite_version != __version__:
         raise ValueError(f"Bundle needs suite {bundle.suite_version}; installed {__version__}")
     if bool(bundle.wheel_file) != bool(bundle.wheel_sha256):
         raise ValueError("Bundle wheel requires both a filename and checksum")
@@ -381,14 +401,22 @@ def runtime_report(data_dir: str, work_dir: str, packages: list[str], state_dir:
 
 
 def check_runtime(
-    bundle: Bundle, report: dict, *, check_user: bool = True, check_data: bool = True
+    bundle: Bundle,
+    report: dict,
+    *,
+    check_user: bool = True,
+    check_data: bool = True,
+    runtime: RuntimeRecord | None = None,
 ) -> None:
+    """Hold a runtime report to the bundle, or to the release `site update` installed."""
     errors = []
     if report.get("bundle_digest") != digest(bundle):
         errors.append("Worker setup does not match this bundle revision")
     if ".".join(report.get("python", "").split(".")[:2]) != bundle.python_version:
         errors.append(f"Python must be {bundle.python_version}")
-    expected = {**bundle.versions, "appfl-bio-suite": bundle.suite_version}
+    pins = runtime.versions if runtime else bundle.versions
+    suite = runtime.suite_version if runtime else bundle.suite_version
+    expected = {**pins, "appfl-bio-suite": suite}
     for name, version in expected.items():
         actual = report.get("versions", {}).get(name, "missing").split("+", 1)[0]
         if actual != version:
@@ -407,22 +435,38 @@ def run(args: list[str], **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 
 
-def inspect_runtime(python: Path, bundle: Bundle, site: SiteConfig) -> dict:
+def runtime_probe(python: Path, site: SiteConfig, packages) -> str:
+    """The script :func:`inspect_runtime` runs in the runtime's own interpreter.
+
+    Built from this module's source, so `site update` builds it *before* pip replaces
+    that source file: ``inspect.getsource`` reads the file on disk, and afterwards would
+    cut the new file at the old line numbers.
+    """
     import inspect
 
-    script = (
+    return (
         inspect.getsource(runtime_report)
         + "\nimport json\nprint(json.dumps(runtime_report("
         + repr(str(site.data_dir))
         + ","
         + repr(str(site.work_dir))
         + ","
-        + repr([*bundle.versions, "appfl-bio-suite"])
+        + repr([*packages, "appfl-bio-suite"])
         + ","
         + repr(str(python.parent.parent.parent))
         + ")))"
     )
+
+
+def run_probe(python: Path, script: str) -> dict:
     return json.loads(run([str(python), "-c", script], capture_output=True, text=True).stdout)
+
+
+def inspect_runtime(
+    python: Path, bundle: Bundle, site: SiteConfig, runtime: RuntimeRecord | None = None
+) -> dict:
+    packages = (runtime.versions if runtime else bundle.versions).keys()
+    return run_probe(python, runtime_probe(python, site, packages))
 
 
 def _worker_settings(bundle: Bundle, site: SiteConfig, environment: Path) -> dict:
@@ -604,12 +648,26 @@ def setup_site(
     return destination
 
 
-def load_state(state: Path):
+def load_state(state: Path, *, check_version: bool = True):
+    """The bundle and local settings a state directory was set up from.
+
+    ``check_version`` requires this command to be the release the runtime runs: the
+    bundle's, or the one `site update` last installed.
+    """
     state = state.resolve()
     saved = json.loads((state / "state.json").read_text())
-    bundle = read_bundle(state / "onboarding.json")
+    bundle = read_bundle(state / "onboarding.json", check_version=False)
     if saved["bundle_digest"] != digest(bundle):
         raise ValueError("State bundle has changed; repeat setup in a new directory")
+    if check_version:
+        runtime = load_runtime(state)
+        if runtime is None and bundle.suite_version != __version__:
+            raise ValueError(f"Bundle needs suite {bundle.suite_version}; installed {__version__}")
+        if runtime is not None and runtime.suite_version != __version__:
+            raise ValueError(
+                f"This installation was updated to suite {runtime.suite_version}; this "
+                f"command is {__version__}. Use {state / 'runtime/bin/appfl-bio-suite'}."
+            )
     return bundle, SiteConfig.model_validate(saved["site"])
 
 
@@ -929,8 +987,9 @@ def activate_single_user(
 def verify_site(state: Path, endpoint_id: str | None = None) -> dict:
     state = state.resolve()
     bundle, site = load_state(state)
-    report = inspect_runtime(state / "runtime/bin/python", bundle, site)
-    check_runtime(bundle, report)
+    runtime = load_runtime(state)
+    report = inspect_runtime(state / "runtime/bin/python", bundle, site, runtime)
+    check_runtime(bundle, report, runtime=runtime)
     if endpoint_id is None:
         return report
     receipt = Receipt(
@@ -1080,3 +1139,388 @@ def read_wheel(path: Path, bundle: Bundle) -> bytes | None:
     if hashlib.sha256(raw).hexdigest() != bundle.wheel_sha256:
         raise ValueError("Bundled wheel checksum does not match")
     return raw
+
+
+# ---------------------------------------------------------------------------
+# Updating a runtime in place
+# ---------------------------------------------------------------------------
+#
+# A site's runtime only supplies libraries: every task's code arrives from the
+# coordinator as source (core/site_runtime.py). So a release that only *adds* packages
+# -- a new experiment's libraries, or a suite that ships new site-side code -- can be
+# installed at any time, without a restart, and without coordinating with anyone. A
+# release that changes the version of something already installed cannot: the running
+# endpoint may have it loaded, and every site has to move with the coordinator so that
+# payloads still deserialize and results stay comparable. `update_site` tells the two
+# apart from pip's own resolution, before installing anything.
+
+SUITE = "appfl-bio-suite"
+CPU_TORCH_INDEX = "https://download.pytorch.org/whl/cpu"
+# Every release from 0.4.0 carries this extra: the union of all experiments' site
+# libraries, so one install serves any experiment.
+SITE_EXTRA = "site"
+
+
+class UpdatePlan(BaseModel):
+    """What installing a release into a runtime would do, according to pip."""
+
+    python: Path
+    current: str | None
+    target: str
+    extras: list[str]
+    requirement: str
+    constraints: dict[str, str]
+    adds: dict[str, str]
+    changes: dict[str, tuple[str, str]]
+
+    @property
+    def core(self) -> bool:
+        """Whether an installed package changes version: a coordinated upgrade."""
+        return bool(self.changes)
+
+    def render(self) -> str:
+        current = self.current or "not installed"
+        lines = [
+            f"Runtime:  {self.python}",
+            f"Release:  {current} -> {self.target}   extras: {', '.join(self.extras) or 'none'}",
+        ]
+        if self.adds:
+            listed = ", ".join(f"{name} {version}" for name, version in sorted(self.adds.items()))
+            lines.append(f"Adds:     {len(self.adds)} package(s): {listed}")
+        else:
+            lines.append("Adds:     nothing")
+        if self.changes:
+            lines.append(f"Changes:  {len(self.changes)} installed package(s):")
+            lines.extend(
+                f"            {name} {old} -> {new}"
+                for name, (old, new) in sorted(self.changes.items())
+            )
+        else:
+            lines.append("Changes:  none")
+        return "\n".join(lines)
+
+
+def _canonical(name: str) -> str:
+    from appfl_bio_suite.core.site_runtime import canonical
+
+    return canonical(name)
+
+
+def installed_packages(python: Path) -> dict[str, str]:
+    """Distributions installed in ``python``'s environment, by canonical name."""
+    listed = run(
+        [str(python), "-m", "pip", "list", "--format=json", "--disable-pip-version-check"],
+        capture_output=True,
+        text=True,
+    ).stdout
+    return {_canonical(item["name"]): item["version"] for item in json.loads(listed)}
+
+
+def fetch_release(python: Path, version: str | None, directory: Path) -> Path:
+    """Download one release wheel, without dependencies, from the index pip uses."""
+    requirement = f"{SUITE}=={version}" if version else SUITE
+    run(
+        [
+            str(python),
+            "-m",
+            "pip",
+            "download",
+            "--no-deps",
+            "--only-binary=:all:",
+            "--disable-pip-version-check",
+            "--quiet",
+            "-d",
+            str(directory),
+            requirement,
+        ]
+    )
+    wheels = sorted(directory.glob("appfl_bio_suite-*.whl"))
+    if len(wheels) != 1:
+        raise ValueError(f"Expected one {SUITE} wheel from the index, found {len(wheels)}")
+    return wheels[0]
+
+
+def read_release(wheel: Path) -> tuple[str, dict[str, str]]:
+    """A release wheel's version and the constraints it was released with.
+
+    Every release wheel carries its constraints.txt (scripts/check_distribution.py
+    refuses to publish one that does not), so an update needs nothing but the index.
+    """
+    from email.parser import BytesParser
+
+    from appfl_bio_suite.core.site_runtime import pins_from_text
+
+    with zipfile.ZipFile(wheel) as archive:
+        names = archive.namelist()
+        metadata = [n for n in names if n.endswith(".dist-info/METADATA")]
+        if len(metadata) != 1:
+            raise ValueError(f"{wheel.name} must contain exactly one distribution")
+        info = BytesParser().parsebytes(archive.read(metadata[0]))
+        if _canonical(info["Name"] or "") != SUITE:
+            raise ValueError(f"{wheel.name} is not an {SUITE} wheel")
+        member = "appfl_bio_suite/resources/constraints.txt"
+        if member not in names:
+            raise ValueError(f"{wheel.name} carries no constraints.txt; it is not a release wheel")
+        constraints = pins_from_text(archive.read(member).decode("utf-8"))
+    return info["Version"], constraints
+
+
+def _explain_pip_failure(exc: subprocess.CalledProcessError, python: Path, target: str) -> str:
+    """pip's reason for refusing a plan, and what it means for this site."""
+    lines = f"{exc.stdout or ''}\n{exc.stderr or ''}".strip().splitlines()
+    cause = next((i for i, line in enumerate(lines) if "conflict is caused by" in line), None)
+    shown = lines[cause : cause + 10] if cause is not None else lines[-8:]
+    text = "\n".join(lines)
+    if "Requires-Python" in text or "requires a different Python" in text:
+        hint = "This release needs another Python version: that is a new setup, not an update."
+    elif "no such option" in text:
+        hint = f"This pip is too old to plan an update. Upgrade it: {python} -m pip install -U pip"
+    elif cause is not None:
+        hint = "The release cannot be installed with its own pins. Tell your coordinator."
+    else:
+        hint = "Nothing was changed."
+    return (
+        f"pip cannot install {SUITE} {target} into this runtime:\n" + "\n".join(shown) + f"\n{hint}"
+    )
+
+
+def plan_update(
+    python: Path,
+    requirement: str,
+    constraints_file: Path,
+    installed: dict[str, str],
+    *,
+    current: str | None,
+    target: str,
+    extras: list[str],
+    constraints: dict[str, str],
+) -> UpdatePlan:
+    """Ask pip what it would install, without installing it, and classify the answer."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as scratch:
+        report_path = Path(scratch) / "report.json"
+        try:
+            run(
+                [
+                    str(python),
+                    "-m",
+                    "pip",
+                    "install",
+                    "--dry-run",
+                    # Not --quiet: it suppresses the lines that say what conflicts.
+                    "--disable-pip-version-check",
+                    "--report",
+                    str(report_path),
+                    "-c",
+                    str(constraints_file),
+                    "--extra-index-url",
+                    CPU_TORCH_INDEX,
+                    requirement,
+                ],
+                capture_output=True,
+                text=True,
+            )
+        except subprocess.CalledProcessError as exc:
+            raise ValueError(_explain_pip_failure(exc, python, target)) from exc
+        report = json.loads(report_path.read_text())
+
+    adds, changes = {}, {}
+    for item in report.get("install", []):
+        name = _canonical(item["metadata"]["name"])
+        version = item["metadata"]["version"]
+        if name == SUITE:
+            continue
+        if name not in installed:
+            adds[name] = version
+        elif installed[name] != version:
+            changes[name] = (installed[name], version)
+    return UpdatePlan(
+        python=python,
+        current=current,
+        target=target,
+        extras=extras,
+        requirement=requirement,
+        constraints=constraints,
+        adds=adds,
+        changes=changes,
+    )
+
+
+def restart_instructions(bundle: Bundle | None, state: Path | None) -> str:
+    """How this site restarts its endpoint after a coordinated upgrade."""
+    if bundle is None or state is None:
+        return (
+            "Restart the endpoint, as the account that runs it:\n"
+            "  globus-compute-endpoint restart <endpoint name>"
+        )
+    command = state / "runtime/bin/globus-compute-endpoint"
+    if bundle.endpoint_mode == "multi-user":
+        return (
+            "As root, restart the endpoint so it loads the new packages:\n"
+            f"  PATH={state / 'runtime/bin'}:$PATH {command} restart {bundle.endpoint_name}"
+        )
+    unit = state / f"{bundle.endpoint_name}.service"
+    if unit.exists():
+        return (
+            "As root, restart the endpoint's service so it loads the new packages:\n"
+            f"  systemctl restart {unit.name}"
+        )
+    return (
+        f"As {bundle.service_account}, restart the endpoint so it loads the new packages:\n"
+        f"  {state / 'runtime/bin/appfl-bio-suite'} site activate --state {state} "
+        f"--credentials-file {credentials_hint(bundle)}"
+    )
+
+
+class UpdateResult(BaseModel):
+    plan: UpdatePlan
+    installed: bool
+    restart: str | None = None
+
+
+def update_site(
+    *,
+    state: Path | None = None,
+    python: Path | None = None,
+    version: str | None = None,
+    wheel: Path | None = None,
+    extras: tuple[str, ...] | list[str] = (),
+    core: bool = False,
+    dry_run: bool = False,
+    on_plan=None,
+) -> UpdateResult:
+    """Install another release into an existing runtime, in place.
+
+    Exactly one of ``state`` (a runtime made by `site setup` or `join`) or ``python`` (an
+    environment set up by hand) names the runtime. The release is ``wheel``, or
+    ``version`` from the package index, or the newest release there.
+
+    Refuses a release that changes an installed package's version unless ``core`` is set,
+    and installs nothing when ``dry_run`` is. ``on_plan`` is called with the plan before
+    anything is installed.
+    """
+    import tempfile
+    from datetime import UTC, datetime
+
+    from appfl_bio_suite.core.site_runtime import RUNTIME_PACKAGES
+
+    if (state is None) == (python is None):
+        raise ValueError("Name the runtime with exactly one of --state or --python")
+    if version and wheel:
+        raise ValueError("Give a release version or a wheel, not both")
+    if any(not re.fullmatch(r"[a-z0-9_-]+", extra) for extra in extras):
+        raise ValueError("invalid package extra")
+
+    bundle = site = previous = None
+    if state is not None:
+        state = state.resolve()
+        bundle, site = load_state(state, check_version=False)
+        previous = load_runtime(state)
+        python = state / "runtime/bin/python"
+        if not python.exists():
+            raise ValueError(f"{state} has no runtime; finish `site setup` first")
+    python = Path(python)
+
+    chosen = {SITE_EXTRA, *extras}
+    if bundle is not None:
+        chosen.update(bundle.extras)
+    if previous is not None:
+        chosen.update(previous.extras)
+    chosen_extras = sorted(chosen)
+
+    installed = installed_packages(python)
+    current = installed.get(SUITE)
+
+    with tempfile.TemporaryDirectory() as scratch:
+        scratch = Path(scratch)
+        release = Path(wheel).resolve() if wheel else fetch_release(python, version, scratch)
+        target, constraints = read_release(release)
+        if version and target != version:
+            raise ValueError(f"Asked for {version}, but the wheel is {target}")
+        constraints_file = scratch / "constraints.txt"
+        constraints_file.write_text(
+            "".join(f"{name}=={pin}\n" for name, pin in sorted(constraints.items()))
+        )
+        selector = "[" + ",".join(chosen_extras) + "]"
+        # From the index by name when it came from the index, so the environment records
+        # a normal install rather than a path in a deleted temporary directory.
+        requirement = f"{release}{selector}" if wheel else f"{SUITE}{selector}=={target}"
+        plan = plan_update(
+            python,
+            requirement,
+            constraints_file,
+            installed,
+            current=current,
+            target=target,
+            extras=chosen_extras,
+            constraints=constraints,
+        )
+        if on_plan is not None:
+            on_plan(plan)
+        if dry_run:
+            return UpdateResult(plan=plan, installed=False)
+        if plan.core and not core:
+            changed = "\n".join(
+                f"  {name} {old} -> {new}" for name, (old, new) in sorted(plan.changes.items())
+            )
+            raise ValueError(
+                f"{SUITE} {target} changes packages this runtime already has:\n{changed}\n"
+                "That is a coordinated upgrade: every site moves together with the "
+                "coordinator, and the endpoint restarts afterwards. Run this again with "
+                "--core when your coordinator asks. Nothing was changed."
+            )
+
+        # Built before pip replaces this module's source; see runtime_probe.
+        packages = [name for name in RUNTIME_PACKAGES if name in constraints]
+        probe = runtime_probe(python, site, packages) if site is not None else None
+
+        run(
+            [
+                str(python),
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "-c",
+                str(constraints_file),
+                "--extra-index-url",
+                CPU_TORCH_INDEX,
+                requirement,
+            ]
+        )
+    run([str(python), "-m", "pip", "check"])
+
+    record = RuntimeRecord(
+        suite_version=target,
+        previous_suite_version=previous.suite_version
+        if previous
+        else (bundle.suite_version if bundle else current or "unknown"),
+        versions={name: constraints[name] for name in packages},
+        constraints=constraints,
+        extras=chosen_extras,
+        updated_at=datetime.now(UTC).isoformat(timespec="seconds"),
+    )
+    if state is not None:
+        check_runtime(
+            bundle, run_probe(python, probe), runtime=record, check_user=False, check_data=False
+        )
+        write_json(state / RUNTIME_RECORD, record.model_dump(mode="json"))
+    else:
+        now = installed_packages(python)
+        expected = {**record.versions, SUITE: target}
+        wrong = [
+            f"{name}: expected {want}, found {now.get(name, 'missing')}"
+            for name, want in expected.items()
+            if now.get(name, "missing").split("+", 1)[0] != want
+        ]
+        if wrong:
+            raise ValueError(
+                "Installed, but the runtime does not match the release:\n" + "\n".join(wrong)
+            )
+
+    return UpdateResult(
+        plan=plan,
+        installed=True,
+        restart=restart_instructions(bundle, state) if plan.core else None,
+    )
