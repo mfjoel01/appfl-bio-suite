@@ -351,3 +351,31 @@ def test_cli_refusal_is_one_message(tmp_path, monkeypatch, bundle, pins):
     assert result.exit_code == 1
     assert "--core" in result.output
     assert "Traceback" not in result.output
+
+
+@pytest.mark.parametrize(
+    ("stdout", "stderr", "shown", "hint"),
+    [
+        (
+            "Collecting x\nThe conflict is caused by:\n    The user requested click==8.1.7\n"
+            "    appfl-bio-suite 9.0.0 depends on click==8.1.8\n",
+            "ERROR: ResolutionImpossible",
+            "The user requested click==8.1.7",
+            "Tell your coordinator",
+        ),
+        (
+            "",
+            "ERROR: Package requires a different Python: 3.12.1 not in '>=3.13'",
+            "3.13",
+            "new setup",
+        ),
+        ("", "no such option: --report", "--report", "pip install -U pip"),
+    ],
+)
+def test_a_pip_refusal_says_why_and_what_to_do(stdout, stderr, shown, hint):
+    import subprocess
+
+    error = subprocess.CalledProcessError(1, ["pip"], output=stdout, stderr=stderr)
+    message = api._explain_pip_failure(error, Path("/runtime/bin/python"), TARGET)
+    assert shown in message
+    assert hint in message

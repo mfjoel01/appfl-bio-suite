@@ -135,3 +135,20 @@ What each site ran is written as `site_runtime.json` beside the run's
 - **Re-register the site.** A site registers with the release its bundle names. If it
   updated before registering, `experiment register` refuses the version: package a new
   bundle at the current release.
+
+## Validation boundary
+
+`tests/test_site_update.py` and `tests/test_site_runtime.py` fake pip and the endpoints.
+Beyond them, `site update` was run with real pip against a runtime that `site setup` had
+built from the published 0.3.3 release with only the fine-mapping extra:
+
+- an additive test release added 22 packages, changed none, and installed in under a
+  minute with no restart; the runtime's own CLI then verified, and the older CLI refused
+  the updated installation and named the right executable;
+- a test release that moved one pin was refused with nothing changed, then installed
+  with `--core`, printing that site's restart command;
+- the probe, run in that runtime, found everything the fine-mapping and GWAS site code
+  imports, and reported FLamby as missing.
+
+No live endpoint was involved. The check `run` makes has not yet been exercised against
+real partner endpoints.

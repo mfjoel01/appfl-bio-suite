@@ -1265,6 +1265,25 @@ def read_release(wheel: Path) -> tuple[str, dict[str, str]]:
     return info["Version"], constraints
 
 
+def _explain_pip_failure(exc: subprocess.CalledProcessError, python: Path, target: str) -> str:
+    """pip's reason for refusing a plan, and what it means for this site."""
+    lines = f"{exc.stdout or ''}\n{exc.stderr or ''}".strip().splitlines()
+    cause = next((i for i, line in enumerate(lines) if "conflict is caused by" in line), None)
+    shown = lines[cause : cause + 10] if cause is not None else lines[-8:]
+    text = "\n".join(lines)
+    if "Requires-Python" in text or "requires a different Python" in text:
+        hint = "This release needs another Python version: that is a new setup, not an update."
+    elif "no such option" in text:
+        hint = f"This pip is too old to plan an update. Upgrade it: {python} -m pip install -U pip"
+    elif cause is not None:
+        hint = "The release cannot be installed with its own pins. Tell your coordinator."
+    else:
+        hint = "Nothing was changed."
+    return (
+        f"pip cannot install {SUITE} {target} into this runtime:\n" + "\n".join(shown) + f"\n{hint}"
+    )
+
+
 def plan_update(
     python: Path,
     requirement: str,
@@ -1289,7 +1308,7 @@ def plan_update(
                     "pip",
                     "install",
                     "--dry-run",
-                    "--quiet",
+                    # Not --quiet: it suppresses the lines that say what conflicts.
                     "--disable-pip-version-check",
                     "--report",
                     str(report_path),
@@ -1303,13 +1322,7 @@ def plan_update(
                 text=True,
             )
         except subprocess.CalledProcessError as exc:
-            detail = "\n".join((exc.stderr or exc.stdout or "").strip().splitlines()[-8:])
-            raise ValueError(
-                f"pip cannot install {SUITE} {target} into this runtime:\n{detail}\n"
-                "If it names a Python version, this release needs a new runtime (a new "
-                "setup), not an update. If pip does not know --dry-run or --report, "
-                f"upgrade it first: {python} -m pip install --upgrade pip"
-            ) from exc
+            raise ValueError(_explain_pip_failure(exc, python, target)) from exc
         report = json.loads(report_path.read_text())
 
     adds, changes = {}, {}
