@@ -263,7 +263,6 @@ def fedavg_dpsgd(
 ):
     import torch
 
-    rng = np.random.default_rng(seed)
     d_in = sites[0][0].shape[1]
     W = np.zeros((d_in + 1, d_out))
     plans = []
@@ -271,9 +270,11 @@ def fedavg_dpsgd(
         q = min(1.0, batch / len(X))
         steps = rounds * local_epochs * int(math.ceil(1 / q))
         plans.append((q, steps, dpsgd_noise_multiplier(epsilon, delta, q, steps)))
-    for _ in range(rounds):
+    for round_no in range(1, rounds + 1):
         updates = []
-        for (X, Y), (q, _, nm) in zip(sites, plans, strict=True):
+        for site_no, ((X, Y), (q, _, nm)) in enumerate(zip(sites, plans, strict=True)):
+            # One random stream per site and round, as each site would draw its own.
+            rng = np.random.default_rng([seed, site_no, round_no])
             Wl = torch.tensor(W)
             Xt = torch.tensor(X, dtype=torch.float64)
             Yt = torch.tensor(Y)
@@ -471,7 +472,7 @@ def run(args):
 
     eps_grid = [float(e) for e in args.epsilons]
 
-    for eps in eps_grid:
+    for eps in [] if args.skip_fedstats else eps_grid:
         sigma = analytic_gaussian_sigma(eps, args.delta, FEDSTATS_SENSITIVITY)
         reps = 1 if math.isinf(eps) else args.reps
         for rep in range(reps):
@@ -494,12 +495,14 @@ def run(args):
         xs = math.sqrt(X_tt.shape[1])
         X_tt /= xs
         X_ho /= xs
-        sites = [(X_tt[ix], Y_tt[ix]) for ix in site_idx]
+        # Rows in ascending order within each site, which is how site shards are stored.
+        sites = [(X_tt[np.sort(ix)], Y_tt[np.sort(ix)]) for ix in site_idx]
         lr = args.lr if args.lr is not None else (16.0 if task.classification else 1.0)
         results["dpsgd_lr"] = lr
         for eps in eps_grid:
-            reps = 1 if math.isinf(eps) else args.reps
-            for rep in range(reps):
+            # Without noise DP-SGD is still random (Poisson batches), so every level gets
+            # the same number of draws.
+            for rep in range(args.reps):
                 W, nms = fedavg_dpsgd(
                     sites,
                     Y_tt.shape[1],
@@ -562,6 +565,7 @@ def main():
         help="multiple of the noise spectral-norm bound added to the ridge penalty",
     )
     p.add_argument("--skip-dpsgd", action="store_true")
+    p.add_argument("--skip-fedstats", action="store_true")
     p.add_argument("--rounds", type=int, default=5)
     p.add_argument("--local-epochs", type=int, default=2)
     p.add_argument(

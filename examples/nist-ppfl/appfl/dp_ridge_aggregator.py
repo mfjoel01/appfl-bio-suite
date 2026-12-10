@@ -78,7 +78,8 @@ class DPRidgeAggregator(BaseAggregator):
 
         row = self._evaluate(W, n_train)
         row.update(
-            method="fedstats-appfl",
+            method="fedstats",
+            driver="appfl",
             epsilon=float(self.cfg["epsilon"]),
             rep=int(self.cfg.get("rep", 0)),
             sigma=float(releases[0]["sigma"][0]),

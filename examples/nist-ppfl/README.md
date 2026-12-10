@@ -1,100 +1,112 @@
-# NIST PPFL soybean benchmark: one-round DP summaries vs DP-SGD
+# The NIST PPFL soybean benchmark, run through APPFL
 
-A prototype that runs on the benchmark data released with the NIST NCCoE
-[Privacy-Preserving Federated Learning (PPFL) Testbed](https://github.com/usnistgov/PETs_ppfl)
-([doi:10.18434/mds2-4229](https://doi.org/10.18434/mds2-4229)): 18,348 USDA soybean
-accessions, SoySNP50K genotypes, GRIN phenotypes, pre-split into train/test (`tt`),
+The NIST NCCoE [Privacy-Preserving Federated Learning (PPFL) Testbed](https://github.com/usnistgov/PETs_ppfl)
+was released in October 2026 with a curated soybean genomics benchmark
+([doi:10.18434/mds2-4229](https://data.nist.gov/od/id/mds2-4229)): 18,348 USDA soybean
+accessions, SoySNP50K genotypes and GRIN phenotypes, pre-split into train/test (`tt`),
 holdout (`ho`) and simulated public (`pub`) sets.
+
+This example runs that benchmark as federated experiments in APPFL. The testbed's
+defaults are kept: the same files and splits, 5 clients, seed 673, 30% of records for
+testing, and δ = 1e-5.
 
 ## The question
 
-NIST's 2025 genomics PPFL red-teaming exercise reported that DP-SGD federated models on
-wide genotype data lost task utility before they gained resistance to membership
-inference, and concluded that genotypes should be put in a lower-dimensional
-representation before differentially private federated learning.
-
-This prototype tests that recommendation on NIST's own splits, using a method the suite
-already uses for federated fine-mapping: share sufficient statistics once, not gradients
-many times.
-
-## The two methods
+NIST's [2025 genomics PPFL red-teaming exercise](https://pages.nist.gov/genomics_ppfl/)
+found that DP-SGD federated models on wide genotype data lost task utility before they
+gained resistance to membership inference. It recommended putting genotypes in a
+lower-dimensional representation before differentially private federated learning.
+Two methods are compared here under identical conditions:
 
 | | One-round DP summaries (`fedstats`) | DP-SGD FedAvg (`dpsgd`) |
 | --- | --- | --- |
-| Representation | 256 SNPs screened + 16 PCs, both learned from the `pub` split only | All ~36k SNPs |
-| What a site releases | `Z'Z` and `Z'Y` once, Gaussian noise added (analytic Gaussian mechanism) | Model weights every round, from DP-SGD with Poisson sampling, per-example clipping and RDP accounting |
-| Rounds | 1 | 5 rounds × 2 local epochs |
-| Without noise | Exactly equal to the pooled ridge fit (checked every run) | Ordinary FedAvg |
+| Input at each site | 256 SNPs and 16 PCs, both chosen from the `pub` split only | All ~36k SNPs |
+| Server sends first | The public feature definition | Public SNP means and zero weights |
+| Each site sends | `Z'Z` and `Z'Y` once, with Gaussian noise (analytic Gaussian mechanism) | Linear-model weights after each of 5 rounds (2 local epochs, batch 64, clip 1.0) |
+| Noise | Added at the site for its own (ε, δ) | Added at the site at every step; Opacus RDP accountant sets the multiplier for the whole 5-round plan |
+| Without noise | Exactly the pooled ridge fit | Ordinary FedAvg |
 
-In both methods, each site's release is (ε, δ)-DP for that site's records. Because each
-record belongs to exactly one site, the whole federation is (ε, δ)-DP per record by
-parallel composition. Site sizes are treated as public. The public basis costs no
-privacy budget under NIST's threat model, where `pub` is available to developers and
-attackers alike.
+In both methods each site's release is (ε, δ)-DP for that site's records. Each record
+belongs to exactly one site, so the federation is (ε, δ)-DP per record by parallel
+composition. Site sizes are treated as public. The `pub` split costs no privacy budget
+under NIST's threat model, where it is available to developers and attackers alike.
 
-The released global model is attacked with a loss-threshold membership-inference attack
+Each global model is attacked with the loss-threshold membership-inference attack
 (Yeom et al., 2018). Members are training records; non-members are NIST's holdout split,
-which was set aside for exactly this purpose.
+which was set aside for this purpose.
 
-## Results (2026-12-10, 5 sites, 3 noise draws per ε, δ = 1e-5)
+## How it runs in APPFL
+
+`run_appfl.py` runs each (method, ε, noise draw) as its own APPFL federation, using the
+suite's serial driver. That driver runs APPFL's own `ServerAgent` and `ClientAgent`
+objects, which the Globus Compute driver runs across institutions; here the five
+clients are simulated in one process.
+
+| File | Side | Role |
+| --- | --- | --- |
+| `appfl/dp_ridge_aggregator.py` | server | Builds the public basis and sends it as the initial global parameters; sums the site summaries, fits ridge, scores the model |
+| `appfl/dpsgd_fedavg_aggregator.py` | server | Sends public statistics and zero weights; FedAvg each round; scores the final model |
+| `appfl/site_trainer.py` | site | Projects the site's genotypes, adds noise for its own (ε, δ), releases one summary |
+| `appfl/site_dpsgd_trainer.py` | site | DP-SGD on the site's data; refuses to train beyond the rounds its budget covers |
+| `appfl/site_dataset.py` | site | Loads one site's shard |
+| `run_appfl.py` | | Cuts the five shards, writes the APPFL configs, runs every federation |
+| `prototype.py` | | Standalone implementation of both methods, used as an independent check |
+| `compare_appfl.py` | | Compares every APPFL run with the standalone implementation |
+| `plot.py` | | The figure below |
+
+The site-side modules follow the suite's shipped-module rules: they import only the
+standard library, NumPy, SciPy, PyTorch, APPFL and Opacus (an APPFL dependency), so their
+source can be sent to a partner endpoint unchanged.
+
+## Controls
+
+* Both methods use the same five shards, the same test rows and the same membership
+  samples, defined once in `prototype.evaluation_split`.
+* Both start from statistics of the same `pub` split. Neither trains on holdout or
+  test data.
+* Every privacy level is repeated with three fixed noise draws. That includes DP-SGD
+  without noise, which still varies with its random batches. The one-round method
+  without noise is deterministic and runs once.
+* Noise draws are seeded per site (and per round for DP-SGD), so every APPFL run can be
+  checked against `prototype.py`. All 68 runs match: DP-SGD exactly, the one-round
+  method to within 3.3e-16.
+* DP-SGD's learning rate is the best of {1, 4, 16} on test accuracy at ε = 5 (16 for seed
+  coat, 1 for yield), which favours DP-SGD. The one-round method keeps its default
+  settings, with its ridge penalty chosen on the `pub` split plus a data-independent
+  noise term.
+
+## Results (APPFL, 5 sites, δ = 1e-5)
 
 ![Utility and membership-inference AUC against epsilon](results/nist_ppfl.png)
 
-| ε | Yield r, summaries | Yield r, DP-SGD | Seed-coat acc., summaries | Seed-coat acc., DP-SGD |
+| ε | Yield r, one-round | Yield r, DP-SGD | Seed coat acc., one-round | Seed coat acc., DP-SGD |
 | --- | --- | --- | --- | --- |
-| 0.5 | **0.575** ± 0.007 | 0.442 ± 0.038 | **0.735** | 0.714 ± 0.008 |
-| 1 | **0.584** | 0.550 ± 0.021 | 0.738 | 0.743 ± 0.010 |
-| 2 | 0.595 | 0.603 | 0.742 | **0.768** |
-| 5 | 0.610 | 0.626 | 0.749 | **0.776** |
-| 10 | 0.621 | 0.633 | 0.758 | **0.780** |
-| no noise | 0.669 (= pooled) | 0.640 | 0.832 (= pooled) | 0.750 |
+| 0.5 | **0.575** | 0.452 | **73.5%** | 67.7% |
+| 1 | **0.584** | 0.554 | **73.8%** | 72.5% |
+| 2 | 0.595 | **0.605** | 74.2% | **76.4%** |
+| 5 | 0.610 | **0.628** | 74.9% | **78.0%** |
+| 10 | 0.621 | **0.634** | 75.8% | **78.8%** |
+| no noise | 0.669 (= pooled) | 0.640 | 83.2% (= pooled) | 78.4% |
 
-Seed-coat majority-class accuracy is 0.675.
+Means over three noise draws. Seed coat majority-class accuracy is 67.5%.
 
-* **Strict privacy (ε ≤ 1).** One-round summaries keep most of their utility, while
-  DP-SGD degrades. On yield at ε = 0.5 the summaries reach r = 0.575 against 0.442.
-* **ε ≥ 2.** DP-SGD matches the summaries on yield and beats them on seed-coat colour,
-  which ridge regression on a 273-dimensional public basis handles poorly (see caveats).
-* **Membership inference.** The loss-threshold attack stays at chance (AUC 0.49–0.52)
-  for both methods at every ε, including without noise. Both models are low-capacity
-  relative to about 2,100 records per site. This does not reproduce the 80% attack
-  success the red team saw against small, overfit per-client CNNs.
-* **Upload per site.** Summaries: 0.30–0.34 MB, sent once. DP-SGD: 1.4 MB (yield) and
-  29 MB (20-class seed coat) over 5 rounds.
-* **Federated-equals-pooled check.** At ε = ∞ the federated summary model differs from
-  the pooled fit by at most 2.5e-12.
+* **ε ≤ 1.** The one-round method keeps most of its utility on both traits. DP-SGD
+  drops to r = 0.45 on yield and to 67.7% on seed coat at ε = 0.5, barely above the
+  majority class.
+* **ε ≥ 2.** DP-SGD is ahead on both traits, by 0.01–0.02 in r and 2–3 points in
+  accuracy. Seed coat colour is driven by a few loci with strong interactions, which
+  ridge regression on a 273-dimensional public basis captures less well.
+* **Membership inference.** AUC stays between 0.48 and 0.52 for every run, including
+  without noise. Both models are low-capacity relative to about 2,000 records per site.
+  This does not reproduce the 80% attack success the red team reported against small,
+  overfit per-client CNNs.
+* **Communication.** One-round: 301 KB (yield) or 343 KB (seed coat) per site, sent once.
+  DP-SGD: 1.4 MB or 29 MB per site over five rounds.
+* **Run time.** About 12 s per one-round federation and 1 min per DP-SGD federation on
+  one node.
 
-The DP-SGD learning rate was picked per task from {1, 4, 16} on test accuracy at ε = 5,
-which favours the baseline. The summaries' ridge penalty is fixed by a public-data
-split plus a data-independent noise term.
-
-## Running it through APPFL
-
-`run_appfl.py` runs the one-round method as a federated experiment in APPFL. It uses
-the suite's serial driver, which runs APPFL's own `ServerAgent` and `ClientAgent`
-objects. The Globus Compute driver runs the same objects across institutions; here
-all five clients are simulated in one process.
-
-| File | Role |
-| --- | --- |
-| `appfl/dp_ridge_aggregator.py` | Server side. Builds the public-data basis, sends it as the initial global parameters, sums the site releases, fits and scores the model. |
-| `appfl/site_trainer.py` | Client side. Projects the site's own genotypes, adds noise for the site's own (ε, δ), and releases Z'Z and Z'Y once. Self-contained (NumPy, SciPy, PyTorch, APPFL), so it can be shipped to a partner endpoint unchanged. |
-| `appfl/site_dataset.py` | Client side. Loads one site's shard. |
-| `run_appfl.py` | Cuts the five site shards from the benchmark, writes the server and client configs, and runs one APPFL federation per ε and noise draw. |
-| `compare_appfl.py` | Checks the APPFL results against the single-process prototype, run by run. |
-
-All 32 APPFL runs (2 tasks, 6 privacy levels, 3 noise draws) reproduce the prototype's
-results for this method. The largest difference on any metric is 3e-16. Each run takes
-about 14 s, and each site uploads 301 KB (yield) or 343 KB (seed coat), once. The
-results are in `results/appfl/`.
-
-```bash
-PYTHONPATH=src python examples/nist-ppfl/run_appfl.py --data-dir data --task YLD
-python examples/nist-ppfl/compare_appfl.py examples/nist-ppfl/results \
-    local/output/nist-ppfl/appfl YLD
-```
-
-The DP-SGD comparison has not been run through APPFL. It runs only in `prototype.py`.
+`results/SCC.json` and `results/YLD.json` hold every APPFL run. `results/standalone/`
+holds the matching standalone runs.
 
 ## Run it
 
@@ -105,26 +117,27 @@ for t in SCC YLD; do mkdir -p data/$t; for s in tt_vcf tt_pheno ho_vcf ho_pheno 
   curl -sfL -o data/$t/${t}_$s.dat "$B%2F$t%2F${t}_$s.dat"; done; done
 curl -sfL -o data/SCC/SCC_pheno_label_encoder.dat "$B%2FSCC%2FSCC_pheno_label_encoder.dat"
 
-python examples/nist-ppfl/prototype.py --data-dir data --task SCC
-python examples/nist-ppfl/prototype.py --data-dir data --task YLD
-python examples/nist-ppfl/plot.py local/output/nist-ppfl/{SCC,YLD}.json \
+# Both methods as APPFL federations (about 25 minutes per task on one node)
+PYTHONPATH=src python examples/nist-ppfl/run_appfl.py --data-dir data --task SCC
+PYTHONPATH=src python examples/nist-ppfl/run_appfl.py --data-dir data --task YLD
+
+# Independent check and figure
+python examples/nist-ppfl/prototype.py --data-dir data --task SCC --out local/output/nist-ppfl/standalone
+python examples/nist-ppfl/prototype.py --data-dir data --task YLD --out local/output/nist-ppfl/standalone
+python examples/nist-ppfl/compare_appfl.py local/output/nist-ppfl/standalone \
+    local/output/nist-ppfl/appfl SCC YLD
+python examples/nist-ppfl/plot.py local/output/nist-ppfl/appfl/{SCC,YLD}.json \
     --out local/output/nist-ppfl/nist_ppfl.png
 ```
 
 The benchmark's `.dat` files are pickles. The loader only permits the classes a plain
 NumPy array needs and refuses anything else. A `.npy` copy is cached next to each file.
 
-## Scope and caveats
+## Scope
 
-* The one-round method runs through APPFL with simulated sites (see above). It has not
-  yet been run across real endpoints with the Globus Compute driver. DP-SGD runs only
-  in the single-process prototype.
-* `dpsgd` uses a linear model. It stands in for the testbed's DP-CNN and does not
-  reproduce it. The obvious next step is to feed the same splits through the testbed
-  itself.
-* The attack is the standard loss-threshold baseline. Stronger attacks, such as LiRA
-  with shadow models trained on `pub`, may do better. For `fedstats`, the release
-  itself is an attack surface, not only the model. The (ε, δ) guarantee covers the
-  release, but a Homer-style attack on summaries released without noise has not been run.
-* Ridge regression on one-hot targets is a weak classifier for the 20-class, highly
-  imbalanced seed-coat-colour task. Read accuracy against the majority-class line.
+* The five APPFL clients run in one process. The same trainers can be dispatched to
+  real endpoints with the suite's Globus Compute driver; that has not been done here.
+* Both models are linear. The testbed's DP-CNN is not included.
+* The attack is the standard loss-threshold attack. For the one-round method the
+  released summary is itself an attack surface. The (ε, δ) guarantee covers it, but no
+  attack on summaries released without noise has been run.

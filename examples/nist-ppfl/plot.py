@@ -16,8 +16,8 @@ import numpy as np  # noqa: E402
 
 COLORS = {"fedstats": "#257de0", "dpsgd": "#f47230"}
 LABELS = {
-    "fedstats": "One-round DP summaries (public-data basis)",
-    "dpsgd": "DP-SGD FedAvg, all SNPs",
+    "fedstats": "One-round DP summaries (public-data basis), 1 round",
+    "dpsgd": "DP-SGD FedAvg on all SNPs, 5 rounds",
 }
 SHORT = {"fedstats": "summaries", "dpsgd": "DP-SGD"}
 INK, INK2, GRID = "#1f1f1f", "#6b6b6b", "#e7e7e7"
@@ -27,11 +27,11 @@ TASK_NAMES = {"SCC": "Seed coat color (20 classes)", "YLD": "Yield (continuous)"
 
 def summarise(runs, method, key):
     rows = [r for r in runs if r["method"] == method]
-    finite = sorted({r["epsilon"] for r in rows if not math.isinf(r["epsilon"])})
-    mean = [np.mean([r[key] for r in rows if r["epsilon"] == e]) for e in finite]
-    sd = [np.std([r[key] for r in rows if r["epsilon"] == e]) for e in finite]
-    inf = [r[key] for r in rows if math.isinf(r["epsilon"])]
-    return np.array(finite), np.array(mean), np.array(sd), (inf[0] if inf else None)
+    finite = sorted({float(r["epsilon"]) for r in rows if not math.isinf(float(r["epsilon"]))})
+    mean = [np.mean([r[key] for r in rows if float(r["epsilon"]) == e]) for e in finite]
+    sd = [np.std([r[key] for r in rows if float(r["epsilon"]) == e]) for e in finite]
+    inf = [r[key] for r in rows if math.isinf(float(r["epsilon"]))]
+    return np.array(finite), np.array(mean), np.array(sd), (float(np.mean(inf)) if inf else None)
 
 
 def style(ax):
@@ -81,14 +81,16 @@ def panel(ax, res, key, ylabel, refs, label_no_dp=True):
                     color=INK2,
                     fontsize=8,
                 )
-    for y, text in refs:
+    for y, text, *rest in refs:
+        below = bool(rest and rest[0])
         ax.axhline(y, color=INK2, linewidth=1, linestyle=(0, (1, 2)))
         ax.annotate(
             text,
-            (0.0, y),
+            (1.0, y),
             xycoords=("axes fraction", "data"),
-            xytext=(4, 3),
+            xytext=(-2, -11 if below else 3),
             textcoords="offset points",
+            ha="right",
             color=INK2,
             fontsize=8,
         )
@@ -113,7 +115,12 @@ def main():
         )
         panel(row[0], res, key, ylabel, refs)
         panel(
-            row[1], res, "mia_auc", "Membership-inference AUC", [(0.5, "chance")], label_no_dp=False
+            row[1],
+            res,
+            "mia_auc",
+            "Membership-inference AUC",
+            [(0.5, "chance", True)],
+            label_no_dp=False,
         )
         row[1].set_ylim(0.4, 1.0)
         title = TASK_NAMES.get(res["task"], res["task"])
@@ -127,8 +134,10 @@ def main():
     fig.text(
         0.01,
         0.005,
-        f"NIST PPFL soybean benchmark (doi:10.18434/mds2-4229). {r0['sites']} simulated sites, "
-        "30% of records held for test. Dashed: same method without noise.\n"
+        "NIST PPFL soybean benchmark (doi:10.18434/mds2-4229). "
+        + ("Both methods run as APPFL federations, " if "appfl" in r0.get("driver", "") else "")
+        + f"{r0['sites']} sites, 30% of records held for test. "
+        "Dashed: same method without noise.\n"
         "Attack: loss threshold, training members vs an equal number of NIST holdout "
         "non-members. Bands: ±1 SD over 3 noise draws.",
         color=INK2,
