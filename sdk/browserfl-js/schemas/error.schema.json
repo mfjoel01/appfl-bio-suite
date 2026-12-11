@@ -1,0 +1,41 @@
+{
+  "$id": "https://appfl.github.io/browserfl/v1/error.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The body of every non-2xx response from the platform's FL API.",
+  "properties": {
+    "code": {
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "title": "Code",
+      "type": "string"
+    },
+    "kind": {
+      "const": "browserfl.error",
+      "default": "browserfl.error",
+      "title": "Kind",
+      "type": "string"
+    },
+    "message": {
+      "maxLength": 4000,
+      "title": "Message",
+      "type": "string"
+    },
+    "retryable": {
+      "default": false,
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ],
+  "title": "ApiError",
+  "type": "object"
+}
