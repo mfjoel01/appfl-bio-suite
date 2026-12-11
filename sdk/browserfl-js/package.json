@@ -1,0 +1,25 @@
+{
+  "name": "@appfl/browserfl-sdk",
+  "version": "0.1.0",
+  "description": "APPFL's JavaScript SDK for browser-based federated learning platforms: the site side of a federation, in the browser.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src", "schemas", "README.md"],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/client.test.ts test/transport.test.ts test/safetensors.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}
