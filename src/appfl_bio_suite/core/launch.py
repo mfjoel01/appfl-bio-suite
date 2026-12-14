@@ -268,6 +268,32 @@ def _apply_ga4gh(
         train["ga4gh_tool"] = pin
 
 
+def apply_tes(federation: Federation, experiment: str, server_config: dict[str, Any]) -> None:
+    """Put the TES settings the driver reads into a resolved server config.
+
+    The driver reads ``server_configs.aggregator_kwargs.ga4gh.tes``. Nothing wrote it
+    until this existed, so ``run --driver tes`` stopped at "no TES service URL" however
+    complete ``federation.yaml`` was. Problems are raised here, all at once, so that
+    ``--dry-run`` reports them rather than the driver one site at a time.
+    """
+    from appfl_bio_suite.core.ga4gh.resolve import resolve_tes, tes_problems
+
+    if federation.experiment(experiment).ga4gh is None:
+        raise ValueError(
+            f"--driver tes needs an `experiments.{experiment}.ga4gh` block: the task's "
+            "container image comes from its `tool` pin. Run `appfl-bio-suite ga4gh trs "
+            "publish` and see docs/coordinator/ga4gh.md."
+        )
+    settings = resolve_tes(federation, experiment)
+    problems = tes_problems(settings)
+    if problems:
+        raise ValueError("cannot build the TES tasks:\n  " + "\n  ".join(problems))
+    aggregator_kwargs = server_config.setdefault("server_configs", {}).setdefault(
+        "aggregator_kwargs", {}
+    )
+    aggregator_kwargs.setdefault("ga4gh", {})["tes"] = settings
+
+
 def enforce_data_use(federation: Federation, experiment: str) -> tuple[bool, str]:
     """The coordinator-side data use gate. Returns ``(ok, report)``.
 
@@ -577,6 +603,11 @@ def launch(
         # A serial run contacts no endpoint -- its driver drops `endpoint_id` -- so a
         # federation still onboarding a site can prove the rest of its configuration.
         run = resolve_run(federation, experiment, variant, allow_unregistered=True)
+    elif driver == "tes":
+        # A TES site needs no Globus Compute endpoint: joining without one is the point
+        # of the TES path.
+        run = resolve_run(federation, experiment, variant, allow_unregistered=True)
+        apply_tes(federation, experiment, run.server_config)
     else:
         run = resolve_run(federation, experiment, variant)
     if driver == "globus_compute":
@@ -587,8 +618,21 @@ def launch(
     server_path, client_path = write_run_configs(run, out_dir)
 
     print(f"\nResolved {run.num_clients} client(s) for '{experiment}':", file=sys.stderr)
+    tes_sites = (
+        ((run.server_config or {}).get("server_configs", {}).get("aggregator_kwargs") or {})
+        .get("ga4gh", {})
+        .get("tes", {})
+        .get("sites", {})
+        if driver == "tes"
+        else {}
+    )
     for client in run.client_configs:
-        target = client["endpoint_id"] or "(no endpoint registered; not needed for a serial run)"
+        if driver == "tes":
+            target = f"TES {tes_sites.get(client['client_id'], {}).get('url')}"
+        else:
+            target = (
+                client["endpoint_id"] or "(no endpoint registered; not needed for a serial run)"
+            )
         print(f"  {client['client_id']:10} -> {target}", file=sys.stderr)
     print(f"\nserver config: {server_path}\nclient config: {client_path}", file=sys.stderr)
 

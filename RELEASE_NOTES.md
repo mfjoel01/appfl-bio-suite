@@ -40,6 +40,30 @@ needs. Additive: no pin in `constraints.txt` moves.
 - What each site ran is saved as `site_runtime.json` beside the run's telemetry.
 - **`endpoint smoke` reports each site's versions** and fails on the same problems.
 
+## Fine-mapping over GA4GH TES
+
+- **`run fine-mapping --driver tes` runs.** It used to stop at "no TES service URL"
+  however complete `federation.yaml` was, because nothing wrote the TES settings the
+  driver reads. They now reach it, a TES site no longer needs a Globus Compute endpoint,
+  and a site missing its service, bundle or outputs URL is refused before anything is
+  written.
+- **The TES client reads a conformant server's poll.** It required `executors` in every
+  task it read, and TES 1.1's MINIMAL view, which a poll asks for, carries only `id` and
+  `state`. Against Funnel or TESK the first poll would have failed.
+- **`tes_bundle_url`** per site, for a service that cannot stage `drs://` inputs (TES
+  leaves them undefined; Funnel and TESK resolve none). The bundle's DRS identity still
+  travels in the task's tags and is re-checked by the site stage.
+- **`tes_token_env`** per site, since each partner's service issues its own token.
+- The driver asks each service for its service-info before submitting and refuses one
+  that is not TES 1.x. After the tasks finish it re-hashes each payload against the
+  checksums the site stage now records, since TES reports none.
+- `ga4gh_provenance.json` gains `executed`: which service ran each site's task, its task
+  id, times and exit code. The same record is written to `tes/executions.json`.
+- **`ga4gh tes serve`** runs a local TES 1.1 server that executes tasks as processes, for
+  testing and demonstrating the TES path. Given a DRS registry it resolves `drs://`
+  inputs. It is not a sandbox. A new test runs the fine-mapping site stage as TES tasks
+  through it and checks that the result equals the serial run's.
+
 # appfl-bio-suite 0.3.3
 
 Fixes from the first live single-user site, a cloud VM running Ubuntu 24.04, each of

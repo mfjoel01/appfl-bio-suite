@@ -22,7 +22,14 @@ WHAT IT WRITES
 --------------
     <out>/<name>.npz            the aggregate payload: every tensor the trainer produced
     <out>/<name>.manifest.json  the trainer's manifest, unpacked from the payload
-    <out>/ga4gh_provenance.json the DUO decision, the DRS verification, the TRS pin
+    <out>/ga4gh_provenance.json the DUO decision, the DRS verification, the TRS pin, and
+                                the sha-256 of the two files above
+
+The checksums are there because TES reports none: a task's outputs are staged by the
+service, and its output log carries a URL and a size but no checksum (the GA4GH federated
+learning project logs this as an API gap, gif-project-federated-learning issue #28). The
+driver re-hashes what it reads back with :func:`verify_outputs`, so a truncated or
+half-staged payload fails loudly instead of aggregating.
 
 The npz is the wire format for this path. APPFL's communicators serialize tensors for the
 Globus Compute path; a TES task has no communicator, so the payload is written as arrays
@@ -48,7 +55,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-__all__ = ["run_site_stage", "load_payload", "main"]
+__all__ = ["run_site_stage", "load_payload", "verify_outputs", "main"]
 
 log = logging.getLogger(__name__)
 
@@ -160,6 +167,7 @@ def run_site_stage(
                 "client_id": client_id,
                 "data_dir": str(Path(data_dir).resolve()),
                 **(manifest.get("ga4gh") or {}),
+                "outputs": {path.name: _sha256(path) for path in (payload_path, manifest_path)},
             },
             indent=2,
         )
@@ -171,6 +179,43 @@ def run_site_stage(
     total_mb = payload_path.stat().st_size / (1 << 20)
     logger.info(f"{client_id}: wrote {len(arrays)} array(s), {total_mb:.1f} MB -> {payload_path}")
     return written
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_outputs(out_dir: str | Path) -> tuple[list[str], bool]:
+    """Re-hash what a site stage wrote, against the checksums it recorded.
+
+    Returns ``(problems, checked)``. ``checked`` is False when the provenance carries no
+    checksums -- a payload from a site-stage image older than this check -- which is
+    worth saying but is not a mismatch.
+    """
+    out_dir = Path(out_dir)
+    provenance = out_dir / PROVENANCE_FILENAME
+    if not provenance.is_file():
+        return [f"{provenance} is missing, so the outputs cannot be checked"], False
+    try:
+        expected = json.loads(provenance.read_text(encoding="utf-8")).get("outputs") or {}
+    except ValueError as exc:
+        return [f"{provenance} is not valid JSON: {exc}"], False
+    problems = []
+    for name, digest in sorted(expected.items()):
+        path = out_dir / name
+        if not path.is_file():
+            problems.append(f"{name} is in the site's checksums but was not staged back")
+        elif _sha256(path) != digest:
+            problems.append(
+                f"{name}: sha-256 mismatch -- the staged copy is not the file the task wrote"
+            )
+    return problems, bool(expected)
 
 
 def _as_config(mapping: dict[str, Any]):

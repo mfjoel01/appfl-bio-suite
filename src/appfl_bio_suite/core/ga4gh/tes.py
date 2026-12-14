@@ -48,6 +48,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 __all__ = [
     "TES_VERSION",
+    "DEFAULT_TOKEN_ENV",
     "TesExecutor",
     "TesInput",
     "TesOutput",
@@ -57,11 +58,17 @@ __all__ = [
     "TesClient",
     "TERMINAL_STATES",
     "build_site_task",
+    "check_service",
+    "execution_record",
     "service_info",
+    "storage_covers",
     "write_task",
 ]
 
 TES_VERSION = "1.1.0"
+
+# Where a bearer token is read from when a site names no variable of its own.
+DEFAULT_TOKEN_ENV = "TES_TOKEN"
 
 # TES state machine. A task in one of these will not change again, which is the only
 # thing a poll loop needs to know.
@@ -145,7 +152,12 @@ class TesResources(_Model):
 class TesTask(_Model):
     """A TES 1.1 task. ``id``, ``state`` and ``logs`` are server-assigned."""
 
-    executors: list[TesExecutor]
+    # Required in a task you submit, but absent from what a server returns for the
+    # MINIMAL view -- TES 1.1 sends only `id` and `state` there, and MINIMAL is what a
+    # poll asks for. Requiring it here made `wait()` fail on its first poll against any
+    # conformant server; the stub in the tests returned every field, which hid it.
+    # `build_site_task` always sets it, and the local server refuses a task without one.
+    executors: list[TesExecutor] = Field(default_factory=list)
     id: str | None = None
     # Read as text, not as `TesState`: this is the server's word, and a service that
     # reports a state outside the 1.1 list (TERMINAL_STATES already allows for the
@@ -315,6 +327,89 @@ def service_info() -> dict[str, Any]:
     }
 
 
+def check_service(info: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Whether a service's own service-info says it can run this client's tasks.
+
+    Returns ``(errors, warnings)``. Asked once per service before anything is submitted:
+    a URL pointing at the wrong service -- a DRS, a WES, a TES 2 that may one day exist --
+    otherwise fails at the first ``POST``, after the other sites' tasks are queued.
+
+    A service-info with no ``type`` is a warning, not an error. TES 1.0 servers answer
+    with ``name``, ``doc`` and ``storage`` only, and refusing them would refuse a
+    service that can very likely run this task.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    kind = info.get("type")
+    if not isinstance(kind, dict):
+        warnings.append(
+            "its service-info names no `type`, so which TES version it implements is "
+            "unknown (TES 1.0 servers omit it)"
+        )
+    elif kind.get("artifact") != "tes":
+        errors.append(
+            f"its service-info describes `{kind.get('group')}:{kind.get('artifact')}:"
+            f"{kind.get('version')}`, not a TES service. Check the URL."
+        )
+    elif not str(kind.get("version", "")).startswith("1."):
+        errors.append(
+            f"it implements TES {kind.get('version') or '(no version)'}; this client "
+            f"speaks TES {TES_VERSION}"
+        )
+    return errors, warnings
+
+
+def storage_covers(storage: list[str] | None, url: str) -> bool | None:
+    """Whether a service's advertised ``storage`` includes ``url``.
+
+    ``None`` when the service advertises nothing, which TES allows and which says nothing
+    either way. A prefix covers a URL when it is the URL, a parent of it, or a whole
+    scheme (``s3://``) -- not when it merely shares leading characters, so
+    ``file:///data/fm`` does not cover ``file:///data/fm-old``.
+    """
+    if not storage:
+        return None
+    for prefix in storage:
+        if prefix.endswith("://"):
+            if url.startswith(prefix):
+                return True
+            continue
+        base = prefix.rstrip("/")
+        if url == base or url.startswith(base + "/"):
+            return True
+    return False
+
+
+def execution_record(
+    service_url: str, info: dict[str, Any] | None, task: TesTask
+) -> dict[str, Any]:
+    """What a TES service reported about one finished task, for the run's provenance.
+
+    The coordinator records what it dispatched and each site attests to what it
+    computed; this is the third account -- the executor's -- which is the one that says
+    which service ran the task, when, and with what exit code.
+    """
+    info = info or {}
+    attempts = task.logs or []
+    last = attempts[-1] if attempts else {}
+    return {
+        "service_url": service_url,
+        "service": {
+            key: info[key]
+            for key in ("id", "name", "type", "organization", "version")
+            if info.get(key) is not None
+        },
+        "task_id": task.id,
+        "state": task.state,
+        "creation_time": task.creation_time,
+        "start_time": last.get("start_time"),
+        "end_time": last.get("end_time"),
+        "exit_codes": [entry.get("exit_code") for entry in last.get("logs", []) or []],
+        "attempts": len(attempts),
+        "outputs": last.get("outputs", []) or [],
+    }
+
+
 # ---------------------------------------------------------------------------
 # the client
 # ---------------------------------------------------------------------------
@@ -323,15 +418,25 @@ def service_info() -> dict[str, Any]:
 class TesClient:
     """A TES 1.1 client. Standard library only.
 
-    Bearer token from the constructor or ``$TES_TOKEN``. Nothing here writes a token to
-    disk or into a task document -- a task is often visible to the whole service.
+    Bearer token from the constructor, or from the environment variable ``token_env``
+    names (``$TES_TOKEN`` by default). Per-site variables exist because each partner's
+    service issues its own token, and one variable for every site could not hold more
+    than one of them. Nothing here writes a token to disk or into a task document -- a
+    task is often visible to the whole service.
     """
 
-    def __init__(self, base_url: str, token: str | None = None, timeout: float = 60.0):
+    def __init__(
+        self,
+        base_url: str,
+        token: str | None = None,
+        timeout: float = 60.0,
+        token_env: str | None = None,
+    ):
         import os
 
         self.base_url = base_url.rstrip("/")
-        self.token = token or os.environ.get("TES_TOKEN")
+        self.token_env = token_env or DEFAULT_TOKEN_ENV
+        self.token = token or os.environ.get(self.token_env)
         self.timeout = timeout
 
     # -- transport --------------------------------------------------------
@@ -359,7 +464,7 @@ class TesClient:
                 f"{method} {url} returned {exc.code}.\n{detail}\n"
                 + (
                     "401/403 usually means the token is missing or not scoped for this "
-                    "service; set $TES_TOKEN.\n"
+                    f"service; set ${self.token_env}.\n"
                     if exc.code in (401, 403)
                     else ""
                 )

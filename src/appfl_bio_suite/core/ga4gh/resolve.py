@@ -32,6 +32,8 @@ __all__ = [
     "resolve_data_use",
     "resolve_drs_object",
     "resolve_tool",
+    "resolve_tes",
+    "tes_problems",
     "trim_drs_object",
     "load_registry",
     "run_provenance",
@@ -237,6 +239,56 @@ def resolve_tool(federation, experiment: str, verify: bool = True) -> tuple[dict
         return None, []
     problems = verify_pin(pin, experiment) if verify else []
     return pin.model_dump(exclude_none=True), problems
+
+
+def resolve_tes(federation, experiment: str) -> dict[str, Any]:
+    """What the TES driver needs from ``federation.yaml``: the service and each site.
+
+    Written into the server config under ``aggregator_kwargs.ga4gh.tes``, where the
+    driver reads it and from where it lands in ``ga4gh_provenance.json`` as part of what
+    was dispatched. Token *values* never appear here, only the names of the variables
+    that hold them.
+    """
+    from appfl_bio_suite.core.ga4gh.tes import DEFAULT_TOKEN_ENV
+
+    service = federation.tes_service()
+    sites: dict[str, dict[str, Any]] = {}
+    for entry in federation.experiment(experiment).sites:
+        sites[entry.client_id] = {
+            "url": entry.tes_url or service.url,
+            "outputs_url": entry.tes_outputs_url,
+            # What the service stages, and what the bundle IS. Usually the same drs://
+            # URI; different when the site's service cannot resolve DRS.
+            "bundle_url": entry.tes_bundle_url or entry.drs_uri,
+            "drs_uri": entry.drs_uri,
+            "token_env": entry.tes_token_env or DEFAULT_TOKEN_ENV,
+        }
+    return {
+        "url": service.url,
+        "poll_seconds": service.poll_seconds,
+        "timeout_seconds": service.timeout_seconds,
+        "cpu_cores": service.cpu_cores,
+        "ram_gb": service.ram_gb,
+        "disk_gb": service.disk_gb,
+        "preemptible": service.preemptible,
+        "sites": sites,
+    }
+
+
+def tes_problems(settings: dict[str, Any]) -> list[str]:
+    """Why a site's TES task cannot be built, one line per missing setting."""
+    problems = []
+    for client_id, site in (settings.get("sites") or {}).items():
+        missing = []
+        if not site.get("url"):
+            missing.append("a service URL (ga4gh.tes.url, or the site's tes_url)")
+        if not site.get("bundle_url"):
+            missing.append("a bundle to stage (the site's drs_uri or tes_bundle_url)")
+        if not site.get("outputs_url"):
+            missing.append("an outputs URL the driver can read (the site's tes_outputs_url)")
+        if missing:
+            problems.append(f"{client_id}: needs " + "; ".join(missing))
+    return problems
 
 
 def run_provenance(federation, experiment: str) -> dict[str, Any]:
