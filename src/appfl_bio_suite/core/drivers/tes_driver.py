@@ -25,6 +25,16 @@ WHAT A TES RUN REQUIRES THAT THE OTHERS DO NOT
 
 Both are properties of running somebody else's container on somebody else's cluster, and
 neither can be papered over from this side.
+
+WHAT IT CHECKS, AND WHAT IT RECORDS
+-----------------------------------
+Before submitting anything it asks each service for its service-info and refuses one that
+is not a TES 1.x service, so a wrong URL fails before the other sites' tasks are queued.
+After the tasks finish it re-hashes each payload against the checksums the site stage
+recorded (TES reports none), and it writes what each service reported -- which service,
+which task id, when, which exit code -- to ``tes/executions.json`` and into
+``ga4gh_provenance.json`` as ``executed``, beside what the coordinator dispatched and what
+each site attests to.
 """
 
 from __future__ import annotations
@@ -83,9 +93,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    import json
+
     from omegaconf import OmegaConf
 
-    from appfl_bio_suite.core.ga4gh.tes import TesClient, TesError, build_site_task, write_task
+    from appfl_bio_suite.core.ga4gh.tes import (
+        DEFAULT_TOKEN_ENV,
+        TesClient,
+        TesError,
+        build_site_task,
+        check_service,
+        execution_record,
+        storage_covers,
+        write_task,
+    )
     from appfl_bio_suite.core.watch import RunWatcher
 
     server_config = OmegaConf.load(args.server_config)
@@ -122,22 +143,29 @@ def main(argv: list[str] | None = None) -> int:
         client_id = str(client.get("client_id"))
         site = (tes_settings.get("sites") or {}).get(client_id, {})
         service_url = site.get("url") or tes_settings.get("url")
-        bundle_url = site.get("drs_uri") or (ga4gh.get("drs") or {}).get("objects", {}).get(
-            client_id
-        )
+        # What the bundle IS (its DRS identity) and where the service stages it from.
+        # The same drs:// URI unless the site's service cannot resolve DRS.
+        drs_uri = site.get("drs_uri") or (ga4gh.get("drs") or {}).get("objects", {}).get(client_id)
+        bundle_url = site.get("bundle_url") or drs_uri
         outputs_url = site.get("outputs_url")
 
         problems = []
         if not service_url:
             problems.append("no TES service URL (ga4gh.tes.url, or the site's tes_url)")
         if not bundle_url:
-            problems.append("no DRS URI for its bundle (the site's drs_uri)")
+            problems.append("no bundle to stage (the site's drs_uri or tes_bundle_url)")
         if not outputs_url:
             problems.append("no outputs URL (the site's tes_outputs_url)")
         if problems:
             print(f"{client_id}: cannot build a task -- " + "; ".join(problems), file=sys.stderr)
             return 1
 
+        tags = {
+            "trs_id": str(tool.get("id", "")),
+            "trs_version": str(tool.get("version", "")),
+        }
+        if drs_uri:
+            tags["drs_uri"] = str(drs_uri)
         task = build_site_task(
             client_id=client_id,
             experiment="fine-mapping",
@@ -149,19 +177,58 @@ def main(argv: list[str] | None = None) -> int:
             ram_gb=float(tes_settings.get("ram_gb", 16.0)),
             disk_gb=float(tes_settings.get("disk_gb", 64.0)),
             preemptible=bool(tes_settings.get("preemptible", False)),
-            tags={
-                "trs_id": str(tool.get("id", "")),
-                "trs_version": str(tool.get("version", "")),
-                "drs_uri": str(bundle_url),
-            },
+            tags=tags,
         )
         path = write_task(task, tasks_dir / f"{client_id}.task.json")
         print(f"{client_id}: task -> {path}", file=sys.stderr)
-        plans.append((client_id, service_url, outputs_url, task))
+        plans.append(
+            {
+                "client_id": client_id,
+                "url": service_url,
+                "outputs_url": outputs_url,
+                "bundle_url": str(bundle_url),
+                "token_env": site.get("token_env") or DEFAULT_TOKEN_ENV,
+                "task": task,
+            }
+        )
 
     if args.dry_run:
         print("\n--dry-run: task documents written, nothing submitted.", file=sys.stderr)
         return 0
+
+    # -- ask every service what it is, before submitting anything -----------
+    services: dict[tuple[str, str], dict[str, Any]] = {}
+    for plan in plans:
+        key = (plan["url"], plan["token_env"])
+        if key not in services:
+            try:
+                info = TesClient(plan["url"], token_env=plan["token_env"]).service_info()
+            except TesError as exc:
+                print(f"{plan['client_id']}: {exc}", file=sys.stderr)
+                return 1
+            errors, warnings = check_service(info)
+            for warning in warnings:
+                print(f"{plan['client_id']}: note: {plan['url']}: {warning}", file=sys.stderr)
+            if errors:
+                print(f"{plan['client_id']}: {plan['url']}: " + "; ".join(errors), file=sys.stderr)
+                return 1
+            services[key] = info
+            print(
+                f"{plan['client_id']}: {info.get('name') or 'TES service'} "
+                f"{info.get('version') or ''} at {plan['url']}",
+                file=sys.stderr,
+            )
+        storage = services[key].get("storage")
+        for what, url in (("outputs", plan["outputs_url"]), ("bundle", plan["bundle_url"])):
+            if url.startswith("drs://"):
+                continue
+            if storage_covers(storage, url) is False:
+                print(
+                    f"{plan['client_id']}: note: its {what} URL {url} is outside the storage "
+                    f"this service advertises ({', '.join(storage)}); the task may fail at "
+                    "staging.",
+                    file=sys.stderr,
+                )
 
     watcher = RunWatcher.load(args.watch)
     watcher.start(
@@ -198,10 +265,11 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"{other_id}: could not cancel {other_task}: {exc}", file=sys.stderr)
 
         def run_one(plan):
-            client_id, service_url, outputs_url, task = plan
+            client_id, service_url = plan["client_id"], plan["url"]
+            outputs_url, task = plan["outputs_url"], plan["task"]
             if abort.is_set():
                 return client_id, outputs_url, None, "not submitted: another site failed first"
-            client = TesClient(service_url)
+            client = TesClient(service_url, token_env=plan["token_env"])
             try:
                 task_id = client.create_task(task)
             except TesError as exc:
@@ -244,6 +312,20 @@ def main(argv: list[str] | None = None) -> int:
         results = [(cid, url, task) for cid, url, task, error in outcomes if task is not None]
         errored = any(error for *_, error in outcomes)
 
+        # What each service reported, kept whether or not the run succeeds: a failed
+        # task's service, id and exit code are what a partner asks for first.
+        by_site = {plan["client_id"]: plan for plan in plans}
+        executions = {
+            cid: execution_record(
+                by_site[cid]["url"],
+                services.get((by_site[cid]["url"], by_site[cid]["token_env"])),
+                finished,
+            )
+            for cid, _, finished in results
+        }
+        executions_path = tasks_dir / "executions.json"
+        executions_path.write_text(json.dumps(executions, indent=2) + "\n", encoding="utf-8")
+
         failed = [(cid, task) for cid, _, task in results if str(task.state) != "COMPLETE"]
         if failed or errored:
             for client_id, task in failed:
@@ -262,7 +344,10 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
         # -- read the payloads back --------------------------------------------
-        from appfl_bio_suite.experiments.fine_mapping.site_stage import load_payload
+        from appfl_bio_suite.experiments.fine_mapping.site_stage import (
+            load_payload,
+            verify_outputs,
+        )
 
         local_models: dict[str, Any] = {}
         for client_id, outputs_url, _task in results:
@@ -283,8 +368,23 @@ def main(argv: list[str] | None = None) -> int:
                     file=sys.stderr,
                 )
                 return 1
+            # TES reports no checksum for an output, so the site stage records its own
+            # and this is where they are checked. A payload staged in part would
+            # otherwise aggregate into numbers that are wrong in no visible way.
+            problems, checked = verify_outputs(base)
+            if problems:
+                print(f"{client_id}: " + "\n  ".join(problems), file=sys.stderr)
+                return 1
+            if not checked:
+                print(
+                    f"{client_id}: note: its site stage recorded no output checksums (an "
+                    "image older than this driver), so the staged payload is unverified.",
+                    file=sys.stderr,
+                )
+            executions[client_id]["outputs_verified"] = checked
             local_models[client_id] = load_payload(payload_path)
             watcher.client_update(client_id, 1, num_samples=None)
+        executions_path.write_text(json.dumps(executions, indent=2) + "\n", encoding="utf-8")
 
         # -- aggregate, in this process ----------------------------------------
         import logging
@@ -294,6 +394,9 @@ def main(argv: list[str] | None = None) -> int:
         logging.basicConfig(
             level=logging.INFO, format="[%(asctime)s %(levelname)s] %(message)s", datefmt="%H:%M:%S"
         )
+        # The aggregator writes `ga4gh_provenance.json`; it records this as `executed`.
+        if aggregator_kwargs.get("ga4gh"):
+            aggregator_kwargs["ga4gh"]["executions"] = executions
         aggregator = FineMappingAggregator(
             aggregator_configs=aggregator_kwargs, logger=logging.getLogger("fine-mapping")
         )

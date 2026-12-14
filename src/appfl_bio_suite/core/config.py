@@ -422,6 +422,15 @@ class ExperimentSite(_Strict):
     # that is where the aggregates come back from.
     tes_url: str | None = None
     tes_outputs_url: str | None = None
+    # Where the TES service stages this site's bundle from, when it cannot resolve
+    # `drs_uri` itself. TES does not define drs:// inputs, and Funnel and TESK resolve
+    # none, so a site on either gives a URL its service can read (file://, s3://,
+    # https://). The bundle's identity still comes from `drs_uri`: the task carries it in
+    # its tags, and the site stage re-checks the staged bytes against its checksums.
+    tes_bundle_url: str | None = None
+    # The environment variable holding this site's TES bearer token. Each partner's
+    # service issues its own token; the default, TES_TOKEN, serves a single service.
+    tes_token_env: str | None = None
 
     @field_validator("endpoint_uuid")
     @classmethod

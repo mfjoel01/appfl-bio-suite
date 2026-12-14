@@ -820,12 +820,17 @@ class FineMappingAggregator(BaseAggregator):
                 "finished_at": pd.Timestamp.now("UTC").isoformat(),
                 "sites": len(client_ids),
             },
-            "dispatched": self.ga4gh,
+            "dispatched": {key: value for key, value in self.ga4gh.items() if key != "executions"},
             "attested": {
                 str(cid): (manifests[cid].get("ga4gh") or {"status": "not-reported"})
                 for cid in client_ids
             },
         }
+        # Present on a TES run only: what each execution service reported about the task
+        # it ran -- which service, which task id, when, with what exit code. The third
+        # account of the run, beside the coordinator's intent and each site's attestation.
+        if self.ga4gh.get("executions"):
+            record["executed"] = self.ga4gh["executions"]
 
         hostname = (self.ga4gh.get("drs") or {}).get("hostname")
         if hostname:

@@ -1613,11 +1613,18 @@ def ga4gh_tes_task(
 
     for entry in entries:
         client = clients[entry.client_id]
+        tags = {"trs_id": pin.id if pin else "", "trs_version": pin.version if pin else ""}
+        if entry.drs_uri:
+            tags["drs_uri"] = entry.drs_uri
         task = build_site_task(
             client_id=entry.client_id,
             experiment=experiment,
             image=image,
-            bundle_url=entry.drs_uri or "<no drs_uri for this site>",
+            bundle_url=(
+                entry.tes_bundle_url
+                or entry.drs_uri
+                or "<no drs_uri or tes_bundle_url for this site>"
+            ),
             outputs_url=entry.tes_outputs_url or "<no tes_outputs_url for this site>",
             run_config={
                 "client_id": entry.client_id,
@@ -1632,7 +1639,7 @@ def ga4gh_tes_task(
             ram_gb=tes.ram_gb,
             disk_gb=tes.disk_gb,
             preemptible=tes.preemptible,
-            tags={"trs_id": pin.id if pin else "", "trs_version": pin.version if pin else ""},
+            tags=tags,
         )
         path = write_task(task, out_dir / f"{entry.client_id}.task.json")
         click.echo(task.render())
@@ -1655,9 +1662,95 @@ def ga4gh_tes_service_info(base_url: str | None, federation_path: str | None) ->
         info = TesClient(base_url).service_info()
     except TesError as exc:
         raise click.ClickException(str(exc)) from exc
-    for key in ("id", "name", "type", "version", "environment"):
+    for key in ("id", "name", "type", "version", "environment", "storage"):
         if key in info:
             click.echo(f"  {key}: {info[key]}")
+
+
+@ga4gh_tes.command("serve")
+@click.option("--host", default="127.0.0.1", show_default=True)
+@click.option("--port", default=8000, show_default=True, type=int)
+@click.option(
+    "--workdir",
+    type=click.Path(path_type=Path),
+    default=Path("local/tes-server"),
+    show_default=True,
+    help="Where each task's working directory is created.",
+)
+@click.option(
+    "--allow-dir",
+    "allow_dirs",
+    multiple=True,
+    type=click.Path(path_type=Path),
+    help="A directory tasks may stage inputs from and outputs to. Repeatable. Default: "
+    "the workdir only.",
+)
+@click.option(
+    "--drs-registry",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=None,
+    help="Resolve drs:// inputs against this registry (a drs_registry.json).",
+)
+@click.option(
+    "--token-env",
+    default=None,
+    help="Require a bearer token, read from this environment variable.",
+)
+def ga4gh_tes_serve(
+    host: str,
+    port: int,
+    workdir: Path,
+    allow_dirs: tuple[Path, ...],
+    drs_registry: Path | None,
+    token_env: str | None,
+) -> None:
+    """Run a local TES 1.1 server that executes tasks as processes on this machine.
+
+    For testing the TES path and showing it to somebody, with no Funnel or TESK to hand.
+    It is not a sandbox: tasks run as you, without a container, and the image a task
+    names is not used. Bind it to localhost (the default).
+
+    \b
+    Example, over the output of `simulate fine-mapping`:
+      appfl-bio-suite ga4gh tes serve --allow-dir /tmp/fm-ci \\
+          --drs-registry /tmp/fm-ci/drs_registry.json
+    """
+    import os
+
+    from appfl_bio_suite.core.ga4gh.tes_server import LocalTesService, serve
+
+    registry = None
+    if drs_registry is not None:
+        from appfl_bio_suite.core.ga4gh.drs import DrsError, DrsRegistry
+
+        try:
+            registry = DrsRegistry.load(drs_registry)
+        except (DrsError, OSError, ValueError) as exc:
+            raise click.ClickException(f"could not load {drs_registry}: {exc}") from exc
+    token = None
+    if token_env:
+        token = os.environ.get(token_env)
+        if not token:
+            raise click.ClickException(f"--token-env {token_env}: that variable is not set.")
+
+    service = LocalTesService(workdir, storage_roots=[*allow_dirs, workdir], drs_registry=registry)
+    try:
+        httpd = serve(service, host=host, port=port, token=token)
+    except OSError as exc:
+        raise click.ClickException(f"could not listen on {host}:{port}: {exc}") from exc
+    click.echo(f"TES 1.1: http://{host}:{httpd.server_port}/ga4gh/tes/v1/")
+    click.echo(f"  storage  {', '.join(str(root) for root in service.storage_roots)}")
+    click.echo(
+        f"  drs://   {'resolved against ' + str(drs_registry) if registry else 'not resolved'}"
+    )
+    click.echo(f"  auth     {'bearer token from $' + token_env if token else 'none'}")
+    click.echo("Tasks run as local processes, without containers. Ctrl-C to stop.")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
 
 
 # ---------------------------------------------------------------------------

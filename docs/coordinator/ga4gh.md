@@ -310,8 +310,36 @@ experiments:
     sites:
       - site: site-north
         tes_url: https://tes.north.example       # optional per-site override
-        tes_outputs_url: file:///shared/fm/anl   # where its outputs land
+        tes_outputs_url: file:///shared/fm/north # where its outputs land
+        tes_bundle_url: file:///data/fm/north    # optional: where its service stages the bundle
+        tes_token_env: NORTH_TES_TOKEN           # optional: its bearer token's variable
 ```
+
+A TES site needs no Globus Compute `endpoint_uuid`. `run --driver tes --dry-run` writes the
+task documents and the resolved settings, and refuses a site missing its service, bundle or
+outputs URL before anything is written.
+
+**`tes_bundle_url`.** The task stages the bundle from the site's `drs_uri` by default. TES
+does not define how a `drs://` input is staged, and Funnel and TESK resolve none (the GA4GH
+federated learning project logs this as API gap
+[#27](https://github.com/ga4gh/gif-project-federated-learning/issues/27)). A site on such a
+service gives a URL its service can read instead. The bundle's identity still comes from
+`drs_uri`: the task carries it in its tags, and the site stage re-checks the staged bytes
+against the object's checksums before computing.
+
+**`tes_token_env`.** Each partner's service issues its own token, so each site can name its
+own variable. The default is `TES_TOKEN`. Token values never appear in a config, a task
+document or the provenance; only the variable's name does.
+
+Before submitting anything the driver asks every service for its service-info. A URL that
+answers as something other than a TES 1.x service stops the run there, before any task is
+queued. An outputs or bundle URL outside the storage a service advertises is reported as a
+note.
+
+After the tasks finish, the driver re-hashes each payload against the checksums the site
+stage recorded. TES reports no checksum for an output (API gap
+[#28](https://github.com/ga4gh/gif-project-federated-learning/issues/28)), and a payload
+staged in part would otherwise aggregate into numbers that are wrong in no visible way.
 
 Two requirements the Globus path does not have:
 
@@ -333,6 +361,28 @@ A site whose DUO terms refuse the study exits **77**, so a task log distinguishe
 site declined" from "this task crashed" — completely different responses from a
 coordinator.
 
+### Trying it on one machine
+
+`ga4gh tes serve` runs a small TES 1.1 server that executes tasks as processes on this
+machine. It is for testing the TES path and showing it to somebody when no Funnel or TESK
+is at hand. It is not a sandbox: tasks run as you, with no container, and the image a task
+names is not used. It binds to localhost by default.
+
+```bash
+appfl-bio-suite simulate fine-mapping --scenario ci-tiny --out /tmp/fm-ci
+appfl-bio-suite ga4gh trs publish --out /tmp/fm-trs --image localhost/appfl-bio-suite:dev
+appfl-bio-suite ga4gh tes serve --port 8000 --allow-dir /tmp/fm-ci --allow-dir /tmp/fm-out \
+    --drs-registry /tmp/fm-ci/drs_registry.json
+```
+
+Given the registry, the server resolves each site's `drs://` URI to the bundle's local copy.
+That is the behaviour TES leaves undefined, shown working; without the registry the task
+fails with a message naming `tes_bundle_url`. Point a federation's `ga4gh.tes.url` at
+`http://127.0.0.1:8000`, give each site a `tes_outputs_url` under `/tmp/fm-out`, pin the
+tool from `/tmp/fm-trs/tool_pin.json`, and run `run fine-mapping --driver tes`.
+`tests/test_ga4gh_tes_server.py` does exactly this and checks that the result equals the
+serial run's, statistic for statistic.
+
 ---
 
 ## What a run records
@@ -344,6 +394,8 @@ dispatched   what this coordinator sent: the data use request, the tool pin, the
              objects it expected each site to hold, and the version of all four specs
 attested     what each site says it did: its DUO decision term by term, the DRS object
              it verified against, the tool pin it was given
+executed     TES runs only: what each service reported -- which service, which task id,
+             when, which exit code, and whether the staged payload matched its checksums
 outputs      a DRS object per results file, in drs_outputs.json
 ```
 
@@ -380,8 +432,9 @@ Steps 1–3 change no partner's setup. Step 4 replaces it.
   and this is a read implementation.
 - **No TRS server with a database.** A static tree at the spec's paths, servable by any
   file host, plus Dockstore for anything beyond that.
-- **No TES *service*.** This suite is a TES client. Partners run Funnel, TESK, or a cloud
-  service.
+- **No production TES *service*.** This suite is a TES client. Partners run Funnel, TESK,
+  or a cloud service. `ga4gh tes serve` exists to test and demonstrate the client; it runs
+  tasks without containers or isolation.
 - **No compact-identifier DRS URIs** (`drs://prefix:accession`). Resolving them needs
   identifiers.org, and a partner's worker has no outbound network.
 - **No GA4GH Passports/AAI.** Authorization here is Globus identity mapping, which the
