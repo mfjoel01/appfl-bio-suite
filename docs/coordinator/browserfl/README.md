@@ -10,6 +10,32 @@ APPFL plugs in at the merge first (step 1), and later at the decision of when to
 using the JavaScript SDK ([`sdk/browserfl-js/`](../../../sdk/browserfl-js/)), and Chromium
 pages that hold the weights in Wasm memory. Nothing has run on a real platform yet.
 
+## From a fresh clone
+
+This needs Python 3.12, and Node 22.18 or later for the JavaScript SDK. Until it is merged,
+the code is on the `feat/browser-federation` branch.
+
+```bash
+git clone -b feat/browser-federation https://github.com/mfjoel01/appfl-bio-suite.git
+cd appfl-bio-suite
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[methylation,dev]" -c constraints.txt
+
+python -m appfl_bio_suite.browserfl hello-world --out local/browserfl-hello --parity
+pytest tests/test_browserfl_*.py
+cd sdk/browserfl-js && node --test test/*.test.ts
+```
+
+Everything here runs on CPU. On Linux, pip installs the CUDA build of torch, so the
+environment comes to about 8 GB; in a test on 2026-12-14 the clone and install took 7
+minutes. The hello world then took 41 s and ended by reporting that the published model and
+the in-process federated model are identical. Its full report is in
+`local/browserfl-hello/report/REPORT.md` (`local/` is ignored by git). `pytest` passed 64 tests
+and skipped the Chromium one, which needs Playwright (see
+[`sdk/browserfl-js/README.md`](../../../sdk/browserfl-js/README.md)), and the SDK's 15 unit
+tests passed under Node 24.
+
 ## What is built
 
 All Python code is in [`src/appfl_bio_suite/browserfl/`](../../../src/appfl_bio_suite/browserfl/).
