@@ -17,7 +17,7 @@ sequenceDiagram
     P-->>J: Short-lived read URL for version N
     J->>ST: Download version N weights
     J->>W: Pass weights into Wasm<br/>(JS to Wasm copy, benchmark this)
-    W->>W: Train on the site's selected files.<br/>Patient data never leaves the browser
+    W->>W: Train on the site's selected files.<br/>Only the update and its metadata are uploaded
     W-->>J: Local update and sample count<br/>(Wasm to JS copy, benchmark this)
     rect rgba(90, 120, 255, 0.10)
       Note over J,ST: updateGlobalModel() does these four steps
