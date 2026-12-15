@@ -37,7 +37,7 @@ driver, which does not need ``flamby`` installed to ship it.
 """
 
 
-def get_dataset(dataset: str, num_clients: int, client_id: int, **kwargs):
+def get_dataset(dataset: str, num_clients=None, client_id=None, **kwargs):
     """Return ``(train_dataset, test_dataset)`` for one site.
 
     Train is this site's own center (``pooled=False``); test is the **pooled** test set,
@@ -47,8 +47,9 @@ def get_dataset(dataset: str, num_clients: int, client_id: int, **kwargs):
     write-up so it is not mistaken for a leak.
 
     Args:
-        dataset: ``HeartDisease`` for FLamby or ``SyntheticHeartDisease`` for the
-            bundled smoke test. The latter reads heart-disease.npz from ``data_dir``.
+        dataset: ``HeartDisease`` for FLamby, or ``SyntheticHeartDisease`` for records
+            generated from a federation seed. The latter reads this site's own
+            heart-disease.npz from ``data_dir``, held-out set included.
         num_clients: The dataset's natural split size, which the loader asserts against.
             NOT the number of participating sites -- three sites drawing from a 4-center
             split is fine.
@@ -61,6 +62,23 @@ def get_dataset(dataset: str, num_clients: int, client_id: int, **kwargs):
             "with its own model, loss and metric -- see docs/experiments/ for the "
             "four documents each experiment needs."
         )
+
+    if dataset == "SyntheticHeartDisease":
+        # One site's own records, generated at the site from the federation's seed
+        # (synthetic.py) or bundled as the sample. The site count is not tied to four
+        # centers, so `num_clients` and `client_id` do not apply.
+        from pathlib import Path
+
+        import numpy as np
+        import torch
+        from torch.utils.data import TensorDataset
+
+        with np.load(Path(kwargs["data_dir"]) / "heart-disease.npz", allow_pickle=False) as data:
+            train = TensorDataset(
+                torch.from_numpy(data["train_x"]), torch.from_numpy(data["train_y"])
+            )
+            test = TensorDataset(torch.from_numpy(data["test_x"]), torch.from_numpy(data["test_y"]))
+        return train, test
 
     # Fed-Heart-Disease has four natural centers: the collection sites of the original
     # UCI study (Cleveland, Hungary, Switzerland, VA Long Beach). The heterogeneity is
@@ -77,21 +95,6 @@ def get_dataset(dataset: str, num_clients: int, client_id: int, **kwargs):
             f"client_id={client_id} is outside [0, {num_clients}). Each site must be "
             "assigned a distinct center; check the `center` values in federation.yaml."
         )
-
-    if dataset == "SyntheticHeartDisease":
-        from pathlib import Path
-
-        import numpy as np
-        import torch
-        from torch.utils.data import TensorDataset
-
-        with np.load(Path(kwargs["data_dir"]) / "heart-disease.npz", allow_pickle=False) as data:
-            train = TensorDataset(
-                torch.from_numpy(data["train_x"][client_id]),
-                torch.from_numpy(data["train_y"][client_id]),
-            )
-            test = TensorDataset(torch.from_numpy(data["test_x"]), torch.from_numpy(data["test_y"]))
-        return train, test
 
     try:
         from flamby.datasets.fed_heart_disease import FedHeartDisease

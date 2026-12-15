@@ -291,6 +291,20 @@ Before each run the coordinator checks every site's versions, the modules the
 experiment's code imports, and access to its data directory. A site that needs an
 update is told which command to run.
 
+## Synthetic data
+
+A coordinator may run an experiment on synthetic data instead of a distributed bundle.
+Before such a run, the endpoint receives one short task that generates this site's data
+from the federation's seed, using only Python's standard library and numpy. The task
+writes into `synthetic_data` under the experiment's output directory, unless the
+coordinator names another directory. The coordinator then compares the checksums of what
+was written with its own copy before the run starts.
+
+The task writes only into a directory that is missing, empty, or that it created earlier
+(marked by a `SYNTHETIC.json` file). It refuses any directory holding other files and
+leaves it unchanged. Every individual in the data is simulated. The largest profile
+writes about 115 MB per experiment.
+
 ## What readiness means
 
 The remote probe checks the actual POSIX account, Python and pinned runtime versions,

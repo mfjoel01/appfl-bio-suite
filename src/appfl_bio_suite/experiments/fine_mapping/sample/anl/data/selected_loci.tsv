@@ -1,4 +1,0 @@
-locus_id	window_id	chrom	start_bp	end_bp	divergence_score	stratum	n_variants_in_window	n_tag_snps
-L0000	chr1_w00005	1	2600000	3599999	1.8756249745686848	high	33	20
-L0001	chr1_w00008	1	4100000	5099999	1.3427459001541138	low	31	20
-L0002	chr1_w00010	1	5100000	6099999	1.7212484280268352	medium	35	20

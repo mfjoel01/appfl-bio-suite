@@ -41,6 +41,9 @@ Read in this order:
    the federation.
 8. [coordinator/updating-sites.md](coordinator/updating-sites.md) — how new experiments
    and releases reach sites that are already set up, and the check `run` makes first.
+9. [coordinator/synthetic-sites.md](coordinator/synthetic-sites.md) — sites that generate
+   their own data from the federation's seed, so a new endpoint can run an experiment
+   with nothing handed to it, and sites differ by as much as you choose.
 
 ## I am a partner site
 

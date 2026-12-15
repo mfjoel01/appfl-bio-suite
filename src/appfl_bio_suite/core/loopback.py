@@ -145,16 +145,19 @@ def loopback_federation(
             {"data_dir": str(data_root / cid / "data"), **_loopback_site_ga4gh(data_root, cid)}
             for cid in client_ids
         ]
+    elif experiment == "flamby-heart-disease" and sample_data:
+        # The bundled sample: one generated site per directory, each with its own records
+        # and held-out set (synthetic.py), so no FLamby download and no center split.
+        data_root = Path(data_root).resolve()
+        client_ids = _discover_simulated_sites(experiment, data_root)
+        extra = {"dataset": "SyntheticHeartDisease", "client_weights_mode": "equal"}
+        per_site = [{"data_dir": str(data_root / cid / "data")} for cid in client_ids]
     elif experiment == "flamby-heart-disease":
         client_ids = [f"Site{i}" for i in range(1, _DEFAULT_SITE_COUNT + 1)]
         # Distinct centers: two simulated sites training on the same shard would be
         # training twice on the same data, which is not the thing being proved.
         extra = {"dataset": "HeartDisease", "num_clients": 4, "client_weights_mode": "equal"}
         per_site = [{"center": i} for i in range(len(client_ids))]
-        if sample_data:
-            extra["dataset"] = "SyntheticHeartDisease"
-            for site in per_site:
-                site["data_dir"] = str(data_root)
     else:
         raise FederationError(
             f"no loopback federation is defined for experiment '{experiment}'. "

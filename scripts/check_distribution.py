@@ -63,7 +63,8 @@ def main():
             "resources/templates/user_config_template.yaml.j2",
             "experiments/fine_mapping/fedfm/UPSTREAM.json",
             "experiments/fine_mapping/sample/ground_truth/causal_manifest.tsv",
-            "experiments/flamby_heart_disease/sample/heart-disease.npz",
+            "experiments/flamby_heart_disease/sample/Site1/data/heart-disease.npz",
+            "experiments/fine_mapping/synthetic.py",
             "experiments/gwas/sample/Site1/data/EUR.synthetic.100k.ld.maf.bed",
             "experiments/methylation/sample/cohort.npz",
         ]:

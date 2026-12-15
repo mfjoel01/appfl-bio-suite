@@ -79,6 +79,12 @@ class ExperimentSpec:
     # tests/test_shipped_modules.py enforces this against exactly this list.
     shipped_modules: tuple[str, ...] = ()
 
+    # The module whose source a site runs to generate its own synthetic data from the
+    # federation's seed (core/synthetic.py). Held to the same import rule as the shipped
+    # modules, but kept apart from them: it runs once before APPFL starts, and it is not
+    # part of the tool APPFL ships or of its TRS digest.
+    site_generator: str | None = None
+
     # Does this experiment generate its own data? FLamby does not -- partners download a
     # public dataset -- so the pipeline must tolerate an experiment with no simulation
     # stage at all rather than assuming every experiment has one.
@@ -166,6 +172,7 @@ REGISTRY: dict[str, ExperimentSpec] = {
             "never a compute failure."
         ),
         shipped_modules=("dataset", "model"),
+        site_generator="synthetic",
         has_simulation=False,
         implemented=True,
         partner_extras=("flamby",),
@@ -194,6 +201,7 @@ REGISTRY: dict[str, ExperimentSpec] = {
         # and trainer_path are all read server-side and shipped as *_source, while
         # aggregator_path is not.
         shipped_modules=("dataset", "trainer"),
+        site_generator="synthetic",
         has_simulation=True,
         implemented=True,
         partner_extras=("gwas",),
@@ -219,6 +227,7 @@ REGISTRY: dict[str, ExperimentSpec] = {
         # aggregator_path locally and never ships it, while dataset_path and
         # trainer_path are read on the driver and shipped as source.
         shipped_modules=("dataset", "trainer"),
+        site_generator="synthetic",
         has_simulation=True,
         implemented=True,
         partner_extras=("finemapping",),

@@ -168,8 +168,12 @@ python scripts/check_distribution.py
 contains the inputs needed by the custom partner-resource packaging step. CI runs
 these packaging checks for every pull request. The distribution check compares each
 file in the four sample directories against `scripts/sample-data.sha256` in both
-archives. When replacing a fixture, verify its generator and source inputs, document
-any applicable third-party terms, then update the inventory for the reviewed files.
+archives. The heart-disease, GWAS and fine-mapping samples are the synthetic-site
+generators' output, so a change that alters a generator's bytes on purpose bumps its
+`GENERATOR_VERSION` and runs `python scripts/build_sample_data.py`, which rebuilds the
+samples and the inventory together. `--check` compares without writing. When replacing
+any other sample, verify its generator and source inputs, document any applicable
+third-party terms, then update the inventory for the reviewed files.
 
 MultiSuSiE is installed separately with `pip install -r requirements-multisusie.txt`;
 PyPI rejects direct Git URL requirements in distribution metadata, even in extras.

@@ -1,0 +1,64 @@
+{
+  "experiment": "fine-mapping",
+  "generator_version": 1,
+  "id_prefix": "SYNd468f6",
+  "seed": 42,
+  "shared": {
+    "ancestry": {
+      "AFR": 0.3,
+      "AMR": 0.1,
+      "CSA": 0.14,
+      "EAS": 0.08,
+      "EUR": 0.3,
+      "MID": 0.08
+    },
+    "architectures": [
+      {
+        "h2": 0.3,
+        "ncsl": 1,
+        "rg": 1.0
+      }
+    ],
+    "bp_spacing": 25000,
+    "bp_start": 100000,
+    "causal_maf_min": 0.05,
+    "chrom": 1,
+    "fit_maf": 0.001,
+    "ld_block_size": 20,
+    "ld_correlation": 0.7,
+    "ld_divergence": 0.35,
+    "maf_beta_a": 0.8,
+    "maf_beta_b": 2.4,
+    "maf_max": 0.5,
+    "maf_min": 0.01,
+    "min_ancestry_share": 0.02,
+    "missing_rate": 0.0002,
+    "n_individuals": 500,
+    "n_loci": 3,
+    "n_replicates": 1,
+    "n_variants": 320,
+    "window_bp": 1000000
+  },
+  "site": {
+    "ancestry": {
+      "AFR": 0.95,
+      "AMR": 0.0,
+      "CSA": 0.02,
+      "EAS": 0.0,
+      "EUR": 0.03,
+      "MID": 0.0
+    },
+    "intercept": 0.310907,
+    "missing_rate": 0.00019437,
+    "n_individuals": 337,
+    "noise_scale": 1.207946
+  },
+  "site_entropy": [
+    42,
+    906831403,
+    3349590748,
+    3369706441,
+    2600897801
+  ],
+  "site_key": "site-b"
+}
