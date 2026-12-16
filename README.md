@@ -102,6 +102,69 @@ needs two vendored binaries on `PATH`; the guide below covers both install route
 **→ [docs/coordinator/new-federation.md](docs/coordinator/new-federation.md)** takes you
 from here to a running experiment across institutions you recruit yourself.
 
+### Run with bundled sample data
+
+A build from this checkout includes small synthetic inputs for all four experiments in
+the base wheel. After installing the checkout with `python -m pip install -e ".[all]" -c constraints.txt`,
+run any of these commands from a writable directory. Each uses the local serial driver
+and the packaged loopback configuration.
+
+```bash
+appfl-bio-suite run flamby-heart-disease --sample-data
+appfl-bio-suite run gwas --sample-data
+appfl-bio-suite run fine-mapping --sample-data
+appfl-bio-suite run methylation --sample-data
+```
+
+| Experiment | Bundled inputs |
+| --- | --- |
+| Heart disease | Two sites, `Site1` and `Site2`, each with its own 13-feature records, binary labels and held-out set. Runs without the FLamby download. |
+| GWAS | Two sites of 250 and 150 individuals, 600 variants, covariates and both phenotype replicates. |
+| Fine-mapping | Three sites, `site-a` to `site-c`, of a few hundred individuals each with different ancestry mixes, 320 variants, three loci, illustrative data use terms and a coordinator answer key. The fit requires SuSiEx and PLINK on `PATH`. |
+| Methylation | The `ci-tiny` cohort of 240 samples, 512 CpGs and three classes, with its checksum manifest. |
+
+The heart-disease, GWAS and fine-mapping samples are the output of the same generators
+that [synthetic sites](docs/coordinator/synthetic-sites.md) run, at seed 42, for the
+plans in `core/synthetic.py`. `scripts/build_sample_data.py` rebuilds them byte for
+byte, and a test fails if a generator stops reproducing them. Methylation uses
+`synthetic_data` with seed 42. Every individual and measurement in these samples is
+simulated.
+
+The project MIT notice covers the original sample content. The fine-mapping
+site profiles exercise consent checks using illustrative terms from the GA4GH
+Data Use Ontology. Its vocabulary carries CC BY 4.0 attribution. [Distribution notices](LICENSE)
+
+These samples exercise the loaders and local training or analysis pipelines.
+The results go under `local/output/` in the working directory. For repeated methylation
+runs, choose a fresh output directory with `--out-dir`. To inspect the inputs from a
+base installation, use the Python API. The path points into the installed package.
+
+```python
+from appfl_bio_suite import sample_data_path
+
+sample_dir = sample_data_path("gwas")
+print(sorted(path.name for path in sample_dir.iterdir()))
+```
+
+### Synthetic sites
+
+A federation's sites can also generate their own data. Give an experiment a `synthetic`
+block in `federation.yaml`, and before each run every site writes its own bundle from the
+federation's seed and its own id; the coordinator checks every file against its own copy
+before anything trains. Sites hold different individuals and differ in size, ancestry
+mix, prevalence and noise, by an amount the coordinator sets. A site that joins later
+gets its data the same way, and the others' data does not change.
+
+```yaml
+experiments:
+  fine-mapping:
+    synthetic: {seed: 20261215, profile: small, heterogeneity: 0.5}
+```
+
+`appfl-bio-suite synthetic plan fine-mapping` shows what each site will hold.
+[docs/coordinator/synthetic-sites.md](docs/coordinator/synthetic-sites.md) covers the
+rest.
+
 ## The CLI
 
 ```

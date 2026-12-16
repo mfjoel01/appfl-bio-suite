@@ -1,0 +1,64 @@
+{
+  "experiment": "fine-mapping",
+  "generator_version": 1,
+  "id_prefix": "SYN1fd2ef",
+  "seed": 42,
+  "shared": {
+    "ancestry": {
+      "AFR": 0.3,
+      "AMR": 0.1,
+      "CSA": 0.14,
+      "EAS": 0.08,
+      "EUR": 0.3,
+      "MID": 0.08
+    },
+    "architectures": [
+      {
+        "h2": 0.3,
+        "ncsl": 1,
+        "rg": 1.0
+      }
+    ],
+    "bp_spacing": 25000,
+    "bp_start": 100000,
+    "causal_maf_min": 0.05,
+    "chrom": 1,
+    "fit_maf": 0.001,
+    "ld_block_size": 20,
+    "ld_correlation": 0.7,
+    "ld_divergence": 0.35,
+    "maf_beta_a": 0.8,
+    "maf_beta_b": 2.4,
+    "maf_max": 0.5,
+    "maf_min": 0.01,
+    "min_ancestry_share": 0.02,
+    "missing_rate": 0.0002,
+    "n_individuals": 500,
+    "n_loci": 3,
+    "n_replicates": 1,
+    "n_variants": 320,
+    "window_bp": 1000000
+  },
+  "site": {
+    "ancestry": {
+      "AFR": 0.1,
+      "AMR": 0.0,
+      "CSA": 0.3,
+      "EAS": 0.0,
+      "EUR": 0.1,
+      "MID": 0.5
+    },
+    "intercept": 0.01208,
+    "missing_rate": 0.00014464,
+    "n_individuals": 511,
+    "noise_scale": 0.953525
+  },
+  "site_entropy": [
+    42,
+    1860061617,
+    1923883417,
+    3219047644,
+    3445069699
+  ],
+  "site_key": "site-c"
+}

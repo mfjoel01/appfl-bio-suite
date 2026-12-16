@@ -552,6 +552,16 @@ def _check_data(report: PreflightReport, federation, experiment: str | None) -> 
             report.add(f"data [{name}]", Level.SKIP, "no sites declared for this experiment")
             continue
 
+        if exp.synthetic is not None:
+            report.add(
+                f"data [{name}]",
+                Level.OK,
+                f"synthetic: each site generates its own data before the run "
+                f"(seed {exp.synthetic.seed}, profile '{exp.synthetic.profile}')",
+                f"`appfl-bio-suite synthetic plan {name}` shows what each site will hold.",
+            )
+            continue
+
         required = _required_input_files(name)
         if required is None:
             # FLamby partners download a public dataset into FLamby's own configured

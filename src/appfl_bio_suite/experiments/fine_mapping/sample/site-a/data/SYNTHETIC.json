@@ -1,0 +1,64 @@
+{
+  "experiment": "fine-mapping",
+  "generator_version": 1,
+  "id_prefix": "SYNed73fd",
+  "seed": 42,
+  "shared": {
+    "ancestry": {
+      "AFR": 0.3,
+      "AMR": 0.1,
+      "CSA": 0.14,
+      "EAS": 0.08,
+      "EUR": 0.3,
+      "MID": 0.08
+    },
+    "architectures": [
+      {
+        "h2": 0.3,
+        "ncsl": 1,
+        "rg": 1.0
+      }
+    ],
+    "bp_spacing": 25000,
+    "bp_start": 100000,
+    "causal_maf_min": 0.05,
+    "chrom": 1,
+    "fit_maf": 0.001,
+    "ld_block_size": 20,
+    "ld_correlation": 0.7,
+    "ld_divergence": 0.35,
+    "maf_beta_a": 0.8,
+    "maf_beta_b": 2.4,
+    "maf_max": 0.5,
+    "maf_min": 0.01,
+    "min_ancestry_share": 0.02,
+    "missing_rate": 0.0002,
+    "n_individuals": 500,
+    "n_loci": 3,
+    "n_replicates": 1,
+    "n_variants": 320,
+    "window_bp": 1000000
+  },
+  "site": {
+    "ancestry": {
+      "AFR": 0.15,
+      "AMR": 0.15,
+      "CSA": 0.05,
+      "EAS": 0.05,
+      "EUR": 0.6,
+      "MID": 0.0
+    },
+    "intercept": -0.466256,
+    "missing_rate": 0.00014841,
+    "n_individuals": 395,
+    "noise_scale": 1.399611
+  },
+  "site_entropy": [
+    42,
+    1457431738,
+    481133713,
+    2971764887,
+    3969935780
+  ],
+  "site_key": "site-a"
+}

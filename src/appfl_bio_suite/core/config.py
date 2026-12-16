@@ -402,6 +402,11 @@ class ExperimentSite(_Strict):
     data_dir: str | None = None
     expected_samples: int | None = None
 
+    # Synthetic experiments only: this site's random effects pinned by the coordinator
+    # instead of drawn (n_individuals, ancestry, ...; each generator lists its own), and
+    # optionally `data_use` terms for this site's bundle.
+    synthetic: dict[str, Any] | None = None
+
     # -- GA4GH ------------------------------------------------------------
     #
     # Which DRS object this site's `data_dir` is supposed to contain. The coordinator
@@ -584,6 +589,28 @@ class ExperimentGA4GH(_Strict):
     verify_bundles: Literal["off", "metadata", "full"] = "metadata"
 
 
+class SyntheticData(_Strict):
+    """Data each site generates for itself from the federation's seed.
+
+    ``seed`` fixes the shared truth every site's data is drawn around; each site's own
+    stream comes from the seed and its id, so sites hold different individuals and
+    different site-level random effects. ``heterogeneity`` scales those effects: 0 gives
+    sites that differ only in which individuals they drew, 1 gives sites as different as
+    real cohorts. ``profile`` picks the sizes (tiny, small, standard) and ``params``
+    overrides any of the profile's values. See core/synthetic.py and
+    docs/coordinator/synthetic-sites.md.
+    """
+
+    seed: int = Field(ge=0, lt=2**63)
+    profile: str = "small"
+    heterogeneity: float = Field(default=0.5, ge=0.0, le=1.0)
+    params: dict[str, Any] = Field(default_factory=dict)
+    # Fine-mapping only: illustrative DUO terms written into every site's bundle, unless
+    # a site's own `synthetic.data_use` replaces them. Same shape as a scenario's
+    # `data_use` (permission, modifiers, permission_value, steward).
+    data_use: dict[str, Any] | None = None
+
+
 class Experiment(_Strict):
     """One experiment's federation-wide settings and its participating sites."""
 
@@ -600,6 +627,10 @@ class Experiment(_Strict):
     conda_env: str = Field(default="appfl_env", pattern=r"^[A-Za-z0-9._-]+$")
 
     sites: list[ExperimentSite] = Field(default_factory=list)
+
+    # When set, every site generates its data before the run and `data_dir` becomes where
+    # it writes (default <output_dir>/synthetic_data). See :class:`SyntheticData`.
+    synthetic: SyntheticData | None = None
 
     # FLamby
     dataset: str | None = None

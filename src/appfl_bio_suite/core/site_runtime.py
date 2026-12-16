@@ -362,8 +362,13 @@ def check_experiment_sites(
     *,
     credentials: dict | None = None,
     timeout: float = DEFAULT_TIMEOUT,
+    data_dirs: bool = True,
 ) -> SiteCheck:
-    """Probe every registered site of ``experiment`` at once and compare each."""
+    """Probe every registered site of ``experiment`` at once and compare each.
+
+    ``data_dirs=False`` skips the readable-``data_dir`` check, for synthetic sites whose
+    data is generated after this check passes (core/synthetic.py).
+    """
     from appfl_bio_suite.core.endpoint import smoke_test
 
     exp = federation.experiment(experiment)
@@ -379,7 +384,7 @@ def check_experiment_sites(
             timeout=timeout,
             packages=required.packages,
             modules=required.modules,
-            readable=[entry.data_dir] if entry.data_dir else [],
+            readable=[entry.data_dir] if entry.data_dir and data_dirs else [],
             **kwargs,
         )
         findings = []
@@ -388,7 +393,7 @@ def check_experiment_sites(
                 smoke.payload or {},
                 required,
                 expected_user=exp.service_account_for(entry),
-                data_dir=entry.data_dir,
+                data_dir=entry.data_dir if data_dirs else None,
             )
         return SiteResult(entry.client_id, uuid, smoke, findings)
 

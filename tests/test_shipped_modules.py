@@ -85,6 +85,10 @@ def _shipped_modules() -> list[tuple[str, str, object]]:
             continue
         for module in spec.shipped_modules:
             out.append((spec.name, module, spec))
+        # A synthetic-site generator is sent to the site as source too (core/synthetic.py),
+        # so it is held to the same rule even though APPFL does not ship it.
+        if spec.site_generator:
+            out.append((spec.name, spec.site_generator, spec))
     return out
 
 

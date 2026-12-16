@@ -126,6 +126,13 @@ without the check.
 What each site ran is written as `site_runtime.json` beside the run's
 `run_telemetry.json`.
 
+## Giving an updated site something to run
+
+A site that has the experiment's code still needs its data. To run without distributing
+any, give the experiment a `synthetic` block: before the run each site generates its own
+bundle from the federation's seed, and sites differ by as much as you choose. See
+[synthetic sites](synthetic-sites.md).
+
 ## What an update does not do
 
 - **Change Python.** A different minor version needs a new runtime: package a new bundle.

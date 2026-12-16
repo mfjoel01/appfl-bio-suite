@@ -159,6 +159,8 @@ def build_client_configs(
             data_kwargs["dataset"] = exp.dataset
             data_kwargs["num_clients"] = exp.num_clients
             data_kwargs["client_id"] = entry.center
+            if exp.dataset == "SyntheticHeartDisease":
+                data_kwargs["data_dir"] = entry.data_dir
         elif experiment == "gwas":
             data_kwargs["data_dir"] = entry.data_dir
             data_kwargs["site_id"] = entry.client_id
@@ -552,6 +554,7 @@ def launch(
     site_credentials: Path | None = None,
     site_check: bool = True,
     site_check_timeout: float = 600.0,
+    synthetic_timeout: float = 1800.0,
 ) -> int:
     """Resolve, write, and run. Returns the driver's exit code.
 
@@ -564,6 +567,11 @@ def launch(
     (core/site_runtime.py) before any task is dispatched. The probes start each site's
     worker job, and an idle job stays up for two minutes, so when the sites answer
     promptly the run's first tasks reuse it.
+
+    An experiment with a ``synthetic`` block gets its data first: the coordinator builds
+    its own copy of every site's bundle, and once the site check has passed each site
+    generates its bundle from the same spec and has its checksums compared with that copy
+    (core/synthetic.py). A serial run reads the coordinator's copy directly.
     """
     from appfl_bio_suite.core.preflight import run_preflight
     from appfl_bio_suite.core.site_credentials import CREDENTIALS_ENV, load_site_credentials
@@ -583,6 +591,10 @@ def launch(
                 if entry.endpoint_uuid
             ],
         )
+
+    synthetic_plan = synthetic_copy = None
+    if getattr(federation.experiment(experiment), "synthetic", None) is not None:
+        synthetic_plan, synthetic_copy = _prepare_synthetic(federation, experiment, driver)
 
     report = run_preflight(federation=federation, experiment=experiment, check="env")
     print(report.render(), file=sys.stderr)
@@ -650,7 +662,11 @@ def launch(
         from appfl_bio_suite.core.site_runtime import check_experiment_sites
 
         check = check_experiment_sites(
-            federation, experiment, credentials=credentials, timeout=site_check_timeout
+            federation,
+            experiment,
+            credentials=credentials,
+            timeout=site_check_timeout,
+            data_dirs=synthetic_plan is None,
         )
         print(check.render(), file=sys.stderr)
         logs = (run.server_config or {}).get("server_configs", {}).get("logging_output_dirname")
@@ -662,6 +678,38 @@ def launch(
             print(
                 "\nSite check failed; not launching. Fix the sites above, or launch anyway "
                 "with --skip-site-check.",
+                file=sys.stderr,
+            )
+            return 1
+
+    if synthetic_plan is not None and driver == "globus_compute":
+        from appfl_bio_suite.core.synthetic import dispatch
+
+        print(
+            f"\nGenerating synthetic data at {len(synthetic_plan.sites)} site(s)...",
+            file=sys.stderr,
+        )
+        generated = dispatch(
+            federation,
+            experiment,
+            synthetic_plan,
+            synthetic_copy,
+            credentials=credentials,
+            timeout=synthetic_timeout,
+        )
+        print(generated.render(), file=sys.stderr)
+        logs = (run.server_config or {}).get("server_configs", {}).get("logging_output_dirname")
+        try:
+            print(
+                f"synthetic sites: {generated.write(Path(logs) if logs else out_dir)}",
+                file=sys.stderr,
+            )
+        except OSError as exc:
+            print(f"synthetic sites not recorded: {exc}", file=sys.stderr)
+        if not generated.ok:
+            print(
+                "\nSynthetic data at the sites above does not match the coordinator's copy; "
+                "not launching.",
                 file=sys.stderr,
             )
             return 1
@@ -679,6 +727,29 @@ def launch(
     env.setdefault("MKL_NUM_THREADS", "1")
 
     return subprocess.call(cmd, env=env)
+
+
+def _prepare_synthetic(federation: Federation, experiment: str, driver: str):
+    """Plan and build the coordinator's copy, and point the sites at their data."""
+    from appfl_bio_suite.core import synthetic
+    from appfl_bio_suite.core.config import FederationError
+
+    if driver == "tes":
+        raise ValueError(
+            "Synthetic sites generate their data through Globus Compute, or on this machine "
+            "for a serial run. The TES path stages a bundle the coordinator names, so it "
+            "cannot use them yet. Run with --driver globus_compute or --driver serial."
+        )
+    try:
+        plan = synthetic.plan_for(federation, experiment)
+    except FederationError as exc:
+        raise ValueError(str(exc)) from exc
+    copy = synthetic.build_local(plan)
+    synthetic.apply(federation, experiment, plan, copy, remote=driver == "globus_compute")
+    print(plan.render(), file=sys.stderr)
+    state = "reused" if copy.reused else "built"
+    print(f"coordinator copy ({state}): {copy.root}\n", file=sys.stderr)
+    return plan, copy
 
 
 def _write_watch_sidecar(federation: Federation, experiment: str, out_dir: Path) -> Path | None:

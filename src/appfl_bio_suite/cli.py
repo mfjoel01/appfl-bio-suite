@@ -17,7 +17,7 @@ from pathlib import Path
 
 import click
 
-from appfl_bio_suite import __version__, install_spec
+from appfl_bio_suite import __version__, install_spec, sample_data_path
 from appfl_bio_suite.core.config import FederationError, load_federation
 from appfl_bio_suite.core.experiments import REGISTRY, experiment_names, get_spec
 
@@ -380,15 +380,15 @@ def identity_validate(
 @click.option(
     "--config",
     "variant",
-    default="default",
-    show_default=True,
+    default=None,
+    show_default="loopback with --sample-data, otherwise default",
     help="Server config variant, e.g. 'fedcompass' or 'loopback'.",
 )
 @click.option(
     "--driver",
     type=click.Choice(["globus_compute", "serial", "tes"]),
-    default="globus_compute",
-    show_default=True,
+    default=None,
+    show_default="serial with --sample-data, otherwise globus_compute",
     help="'serial' is the loopback path: all sites in one process, no Globus. 'tes' "
     "dispatches the site stage as GA4GH Task Execution Service tasks; it needs a "
     "published container image and a TES service per site.",
@@ -405,6 +405,11 @@ def identity_validate(
     is_flag=True,
     help="Stream this run onto the federation map (`watch serve`). Never fatal: if "
     "hivewatch is missing the run proceeds without it.",
+)
+@click.option(
+    "--sample-data",
+    is_flag=True,
+    help="Run locally with this experiment's bundled synthetic inputs and loopback config.",
 )
 @click.option(
     "--data-root",
@@ -437,11 +442,20 @@ def identity_validate(
     help="Seconds to wait for the site probes, which run in parallel. A site that has "
     "not answered by then is waiting in its queue; the run launches anyway.",
 )
+@click.option(
+    "--synthetic-timeout",
+    default=1800.0,
+    show_default=True,
+    type=click.FloatRange(min=1),
+    help="For an experiment with a `synthetic` block: seconds to wait for every site to "
+    "generate its data. A site that has not answered by then fails the launch.",
+)
 @click.option("--federation", "federation_path", default=None, help=_FEDERATION_HELP)
 def run_cmd(
     experiment: str,
-    variant: str,
-    driver: str,
+    variant: str | None,
+    driver: str | None,
+    sample_data: bool,
     out_dir: Path | None,
     dry_run: bool,
     watch: bool,
@@ -452,6 +466,7 @@ def run_cmd(
     site_credentials: Path | None,
     skip_site_check: bool,
     site_check_timeout: float,
+    synthetic_timeout: float,
 ) -> None:
     """Run an experiment.
 
@@ -482,6 +497,18 @@ def run_cmd(
     if experiment != "fine-mapping" and (backend is not None or results_dir is not None):
         raise click.UsageError("--backend and --results-dir apply only to fine-mapping")
 
+    if sample_data:
+        if driver not in (None, "serial") or federation_path or data_root is not None:
+            raise click.UsageError(
+                "--sample-data uses a local serial run and cannot be combined with "
+                "--federation, --data-root, or a remote driver."
+            )
+        driver = "serial"
+        variant = variant or "loopback"
+        click.echo(f"Using bundled synthetic {experiment} data", err=True)
+    driver = driver or "globus_compute"
+    variant = variant or "default"
+
     if get_spec(experiment).serial_runner:
         if site_credentials is not None:
             raise click.ClickException(
@@ -497,7 +524,7 @@ def run_cmd(
                 out_dir=out_dir,
                 dry_run=dry_run,
                 watch=watch,
-                data_root=data_root,
+                data_root=sample_data_path(experiment) if sample_data else data_root,
                 federation_path=federation_path,
             )
         except (ValueError, OSError) as exc:
@@ -509,12 +536,19 @@ def run_cmd(
     from appfl_bio_suite.core.loopback import localize_for_loopback, loopback_federation
 
     loopback = driver == "serial"
-    fed = _load(federation_path, required=not loopback)
+    fed = None if sample_data else _load(federation_path, required=not loopback)
+    if fed is not None and data_root is not None:
+        declared = fed.experiments.get(experiment)
+        if declared is not None and declared.synthetic is not None:
+            raise click.UsageError(
+                f"'{experiment}' declares a synthetic block, so its sites' data is generated "
+                "from the federation seed; --data-root would replace it. Drop one of the two."
+            )
 
     if loopback:
         try:
             if fed is None:
-                fed = loopback_federation(experiment, data_root)
+                fed = loopback_federation(experiment, data_root, sample_data=sample_data)
             else:
                 localize_for_loopback(fed, experiment, data_root)
         except FederationError as exc:
@@ -544,6 +578,7 @@ def run_cmd(
             site_credentials=site_credentials,
             site_check=not skip_site_check,
             site_check_timeout=site_check_timeout,
+            synthetic_timeout=synthetic_timeout,
         )
     except (ValueError, RuntimeError, OSError) as exc:
         # Everything `launch` raises itself is a problem with what it was asked to
@@ -999,6 +1034,65 @@ def watch_live(targets_path: Path, out_path: Path, interval: float, once: bool) 
 # ---------------------------------------------------------------------------
 # simulate
 # ---------------------------------------------------------------------------
+
+
+@main.group()
+def synthetic() -> None:
+    """Data each site generates for itself from the federation's seed.
+
+    An experiment with a `synthetic` block in federation.yaml needs no data handed to
+    its sites: before the run each site writes its own bundle from a federation seed and
+    its own id, and the coordinator checks every file against its own copy. See
+    docs/coordinator/synthetic-sites.md.
+    """
+
+
+@synthetic.command("plan")
+@click.argument("experiment", type=click.Choice(experiment_names()))
+@click.option("--federation", "federation_path", default=None, help=_FEDERATION_HELP)
+def synthetic_plan_cmd(experiment: str, federation_path: str | None) -> None:
+    """Show what each site of EXPERIMENT will generate: its size and random effects."""
+    from appfl_bio_suite.core.synthetic import plan_for
+
+    fed = _load(federation_path)
+    try:
+        click.echo(plan_for(fed, experiment).render())
+    except FederationError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
+@synthetic.command("build")
+@click.argument("experiment", type=click.Choice(experiment_names()))
+@click.option(
+    "--out",
+    "out_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Where to write every site's bundle [default: local/synthetic/<experiment>/<plan>].",
+)
+@click.option("--federation", "federation_path", default=None, help=_FEDERATION_HELP)
+def synthetic_build_cmd(
+    experiment: str, out_path: Path | None, federation_path: str | None
+) -> None:
+    """Build the coordinator's copy of every site's bundle, as `run` does before a launch.
+
+    The copy is laid out the way `simulate` writes, so it also serves a pooled analysis
+    over every site's data, or a serial run with --data-root.
+    """
+    from appfl_bio_suite.core.synthetic import build_local, plan_for
+
+    fed = _load(federation_path)
+    try:
+        plan = plan_for(fed, experiment)
+        copy = build_local(plan, out_path)
+    except (FederationError, ValueError, RuntimeError, OSError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(plan.render())
+    click.echo(f"\n{'Reused' if copy.reused else 'Built'} {copy.root}")
+    for client_id, site_dir in copy.site_dirs.items():
+        click.echo(f"  {client_id}: {site_dir} ({len(copy.files[client_id])} files)")
+    if copy.answer_key is not None:
+        click.echo(f"  answer key: {copy.answer_key}")
 
 
 @main.command("simulate")

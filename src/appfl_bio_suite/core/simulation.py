@@ -23,6 +23,12 @@ distributed. Two consequences:
 * Its dependencies must never land on a partner. That is why they live in a separate
   ``gwas-sim`` extra rather than in the ``gwas`` extra a partner installs.
 
+One narrow exception, by design: synthetic sites (``core/synthetic.py``). There each site
+runs a small generator -- standard library and numpy, shipped as source like a dataset
+loader -- to write its own bundle from the federation's seed, and the coordinator checks
+the bytes against its own copy. The pipeline here, with its heavy dependencies and its
+cross-site steps, still never leaves the coordinator.
+
 NOT EVERY EXPERIMENT SIMULATES
 ------------------------------
 FLamby partners download a public dataset; there is no simulation stage at all. The

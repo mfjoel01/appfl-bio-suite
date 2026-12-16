@@ -22,8 +22,24 @@ SOFTWARE.
 
 ---
 
-This project depends on, but does not include, third-party software and data
-with their own licenses:
+The MIT terms above cover the project's generated sample arrays, genotype and
+phenotype tables, and other original fixture content under experiments/*/sample/.
+When redistributing these fixtures, retain the project copyright and MIT notice.
+
+Fine-mapping sample profiles reference the Data Use Ontology (DUO) by the
+GA4GH Data Use Ontology Workstream and contributors. The suite includes a
+JSON selection of terms and relationships from the 2021-02-23 ontology
+release, and uses those terms in illustrative site profiles. The ontology
+material retains its Creative Commons Attribution 4.0 International license.
+Source: https://github.com/EBISPOT/DUO
+License: https://creativecommons.org/licenses/by/4.0/
+
+The Fed-Heart-Disease baseline model, loss and metric are adapted from
+FLamby, Copyright (c) 2022 Owkin, under the MIT License. The source file
+experiments/flamby_heart_disease/model.py carries the full upstream notice.
+Source: https://github.com/owkin/FLamby/tree/main/flamby/datasets/fed_heart_disease
+
+Separately obtained software and benchmark data have their own terms:
 
 * APPFL -- MIT License. https://github.com/APPFL/APPFL
 * FLamby -- MIT License. https://github.com/owkin/FLamby

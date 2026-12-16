@@ -1,0 +1,16 @@
+{
+  "dataset_id": "fine-mapping/site-c",
+  "drs_uri": "drs://drs.local/572f3dbf3be6791010f4de41091a730141a6f3c26e58dfff3a32a8dfc1c3c5f4",
+  "site": "site-c",
+  "description": "SIMULATED DATA, generated at this site from the federation's seed. These individuals do not exist and no real consent was given, so these terms are illustrative rather than derived from a data access agreement. They are enforced exactly as real terms would be.",
+  "steward": "the coordinator of this federation",
+  "permission": "DUO:0000042",
+  "duo_version": "http://purl.obolibrary.org/obo/duo/releases/2021-02-23/duo.owl",
+  "permission_value": [],
+  "modifiers": [
+    {
+      "id": "DUO:0000019",
+      "value": []
+    }
+  ]
+}

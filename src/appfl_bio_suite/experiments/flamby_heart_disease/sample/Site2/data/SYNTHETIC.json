@@ -1,0 +1,27 @@
+{
+  "experiment": "flamby-heart-disease",
+  "generator_version": 1,
+  "id_prefix": "SYNd2c3d9",
+  "seed": 42,
+  "shared": {
+    "n_test": 16,
+    "n_train": 24,
+    "prevalence": 0.45,
+    "signal": 1.0
+  },
+  "site": {
+    "covariate_shift": 0.25,
+    "label_noise": 0.032108,
+    "n_test": 16,
+    "n_train": 25,
+    "prevalence_shift": 0.330948
+  },
+  "site_entropy": [
+    42,
+    2873330146,
+    3428777236,
+    2833037719,
+    1169963419
+  ],
+  "site_key": "Site2"
+}

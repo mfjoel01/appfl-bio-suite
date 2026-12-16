@@ -39,6 +39,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from appfl_bio_suite import sample_data_path
 from appfl_bio_suite.core.config import Federation, FederationError
 
 __all__ = ["loopback_federation", "localize_for_loopback", "default_output_root"]
@@ -93,13 +94,21 @@ def _discover_simulated_sites(experiment: str, data_root: Path) -> list[str]:
 
 
 def loopback_federation(
-    experiment: str, data_root: Path | None = None, out_root: Path | None = None
+    experiment: str,
+    data_root: Path | None = None,
+    out_root: Path | None = None,
+    *,
+    sample_data: bool = False,
 ) -> Federation:
     """Build a complete, valid federation describing simulated sites on this machine.
 
     Used when a serial run finds no federation config, so that the documented
     "prove your install works" flow needs nothing to have been filled in first.
     """
+    if sample_data:
+        if data_root is not None:
+            raise FederationError("Supply either bundled sample data or a data root")
+        data_root = sample_data_path(experiment)
     out_root = Path(out_root) if out_root else default_output_root(experiment)
 
     if experiment in ("gwas", "fine-mapping"):
@@ -136,6 +145,13 @@ def loopback_federation(
             {"data_dir": str(data_root / cid / "data"), **_loopback_site_ga4gh(data_root, cid)}
             for cid in client_ids
         ]
+    elif experiment == "flamby-heart-disease" and sample_data:
+        # The bundled sample: one generated site per directory, each with its own records
+        # and held-out set (synthetic.py), so no FLamby download and no center split.
+        data_root = Path(data_root).resolve()
+        client_ids = _discover_simulated_sites(experiment, data_root)
+        extra = {"dataset": "SyntheticHeartDisease", "client_weights_mode": "equal"}
+        per_site = [{"data_dir": str(data_root / cid / "data")} for cid in client_ids]
     elif experiment == "flamby-heart-disease":
         client_ids = [f"Site{i}" for i in range(1, _DEFAULT_SITE_COUNT + 1)]
         # Distinct centers: two simulated sites training on the same shard would be

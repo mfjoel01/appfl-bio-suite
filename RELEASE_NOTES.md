@@ -2,7 +2,38 @@
 
 A site now sets up its endpoint once. New experiments and fixes reach it as releases
 installed in place, and every run checks first that each site has what the experiment
-needs. Additive: no pin in `constraints.txt` moves.
+needs. A site can also generate its own synthetic data from the federation's seed, so a
+new endpoint can run an experiment with nothing handed to it. Additive: no pin in
+`constraints.txt` moves.
+
+## Synthetic sites
+
+- **An experiment can declare a `synthetic` block** in `federation.yaml`
+  (`seed`, `profile`, `heterogeneity`). Before each run every site generates its own
+  bundle from the federation's seed and its own id, so nothing is handed to a site and a
+  site that joins later gets its data the same way. Supported for fine-mapping, GWAS and
+  heart disease. See [synthetic sites](docs/coordinator/synthetic-sites.md).
+- The seed fixes the shared truth (causal variants, effect sizes, the true classifier).
+  Each site draws its own individuals, and its site-level random effects (size, ancestry
+  mix, prevalence, covariate shift, noise) scale with `heterogeneity`. Any of them can be
+  pinned per site. Adding a site changes no other site's data.
+- The coordinator builds its own copy from the same specs. That copy holds the answer
+  key and DRS registry, and it is checked against every site's checksums before APPFL
+  starts. A mismatch stops the run, and `synthetic_sites.json` records the outcome.
+- A site writes only into a missing, empty, or previously generated `data_dir`
+  (default `<output_dir>/synthetic_data`), never over other files.
+- **`appfl-bio-suite synthetic plan | build`** shows each site's spec, and builds the
+  coordinator's copy for inspection or a pooled baseline.
+- Heart disease on synthetic data is no longer capped at FLamby's four centers.
+
+## Bundled sample data
+
+- **`run <experiment> --sample-data`** runs any of the four experiments on small
+  synthetic inputs shipped in the wheel, with no download and no federation file.
+- The heart-disease, GWAS and fine-mapping samples are the synthetic-site generators'
+  output at seed 42. `scripts/build_sample_data.py` rebuilds them byte for byte, and the
+  release check holds both archives to `scripts/sample-data.sha256`. The fine-mapping
+  sample's sites are `site-a` to `site-c`.
 
 ## Updating sites
 

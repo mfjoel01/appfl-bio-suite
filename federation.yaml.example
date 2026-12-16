@@ -364,6 +364,21 @@ experiments:
     # Scenarios live in src/appfl_bio_suite/experiments/fine_mapping/configs/simulation/.
     simulation_scenario: ci-tiny
 
+    # ---- or: let every site generate its own data ----
+    #
+    # Instead of distributing bundles, each site can write its own before the run from
+    # this seed and its own `site` id; the coordinator checks every file against its own
+    # copy. Sites hold different people and differ in size, ancestry mix and noise by
+    # `heterogeneity` (0..1). A site's `data_dir` then becomes where it writes (default
+    # <output_dir>/synthetic_data), and a site may pin its own values in a per-site
+    # `synthetic:` block, e.g. `synthetic: {n_individuals: 4000}`.
+    # See docs/coordinator/synthetic-sites.md.
+    #
+    # synthetic:
+    #   seed: 20261215
+    #   profile: small            # tiny | small | standard
+    #   heterogeneity: 0.5
+
     # ---- locus sharding: the setting that decides whether the run completes ----
     #
     # A site's uplink is O(M^2) per (locus, ancestry). At a realistic locus that is

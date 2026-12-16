@@ -1,0 +1,50 @@
+{
+  "experiment": "gwas",
+  "generator_version": 1,
+  "id_prefix": "SYNeefa4c",
+  "seed": 42,
+  "shared": {
+    "age_mean": 52.0,
+    "age_sd": 11.0,
+    "bmi_causal": 20,
+    "bmi_h2": 0.3,
+    "bmi_male": 0.5,
+    "bmi_mean": 27.0,
+    "bmi_per_decade": 0.4,
+    "bmi_sd": 4.5,
+    "bp_spacing": 1500,
+    "bp_start": 100000,
+    "chrom": 1,
+    "ld_block_size": 20,
+    "ld_correlation": 0.6,
+    "maf_beta_a": 0.8,
+    "maf_beta_b": 2.4,
+    "maf_max": 0.5,
+    "maf_min": 0.05,
+    "male_fraction": 0.5,
+    "n_individuals": 200,
+    "n_variants": 600,
+    "t2d_causal": 15,
+    "t2d_h2": 0.4,
+    "t2d_male": 0.15,
+    "t2d_per_decade": 0.25,
+    "t2d_prevalence": 0.12
+  },
+  "site": {
+    "age_mean": 55.169,
+    "allele_drift": 0.013645,
+    "bmi_mean": 27.637,
+    "male_fraction": 0.540909,
+    "n_individuals": 150,
+    "noise_scale": 1.182806,
+    "t2d_prevalence": 0.146506
+  },
+  "site_entropy": [
+    42,
+    3317985214,
+    73370855,
+    919380893,
+    4267247600
+  ],
+  "site_key": "Site2"
+}
