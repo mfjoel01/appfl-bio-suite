@@ -1,0 +1,360 @@
+{
+  "$defs": {
+    "AcceptedUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "sample_count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample Count"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "site_id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "title": "Site Id",
+          "type": "string"
+        },
+        "update_norm": {
+          "minimum": 0,
+          "title": "Update Norm",
+          "type": "number"
+        },
+        "weight": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "site_id",
+        "sha256",
+        "weight",
+        "update_norm"
+      ],
+      "title": "AcceptedUpdate",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 4000,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "OutputRef": {
+      "additionalProperties": false,
+      "properties": {
+        "bytes": {
+          "minimum": 1,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "format": {
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,31}$",
+          "title": "Format",
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9._/-]{1,512}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "format",
+        "sha256",
+        "bytes"
+      ],
+      "title": "OutputRef",
+      "type": "object"
+    },
+    "RejectedUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Detail",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "site_not_selected",
+            "missing_meta",
+            "invalid_meta",
+            "wrong_federation",
+            "wrong_round",
+            "wrong_site",
+            "stale_base_version",
+            "wrong_update_kind",
+            "wrong_format",
+            "too_large",
+            "sha256_mismatch",
+            "size_mismatch",
+            "undecodable",
+            "tensor_mismatch",
+            "nonfinite_values"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "site_id": {
+          "maxLength": 200,
+          "title": "Site Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "site_id",
+        "reason"
+      ],
+      "title": "RejectedUpdate",
+      "type": "object"
+    }
+  },
+  "$id": "https://appfl.github.io/browserfl/v1/result.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "``result.json``: the merge job's verdict, always the last file it writes.",
+  "properties": {
+    "accepted": {
+      "items": {
+        "$ref": "#/$defs/AcceptedUpdate"
+      },
+      "title": "Accepted",
+      "type": "array"
+    },
+    "aggregator": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Aggregator"
+    },
+    "base_version": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Base Version"
+    },
+    "engine": {
+      "const": "appfl",
+      "default": "appfl",
+      "title": "Engine",
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "federation_id": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Federation Id"
+    },
+    "finished_at": {
+      "format": "date-time",
+      "title": "Finished At",
+      "type": "string"
+    },
+    "kind": {
+      "const": "browserfl.result",
+      "default": "browserfl.result",
+      "title": "Kind",
+      "type": "string"
+    },
+    "min_sites": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Min Sites"
+    },
+    "new_version": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "New Version"
+    },
+    "outputs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/OutputRef"
+      },
+      "propertyNames": {
+        "enum": [
+          "model",
+          "state"
+        ]
+      },
+      "title": "Outputs",
+      "type": "object"
+    },
+    "rejected": {
+      "items": {
+        "$ref": "#/$defs/RejectedUpdate"
+      },
+      "title": "Rejected",
+      "type": "array"
+    },
+    "round": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Round"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "merged",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "timings_ms": {
+      "maxProperties": 32,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,40}$": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "title": "Timings Ms",
+      "type": "object"
+    },
+    "versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Versions",
+      "type": "object"
+    },
+    "weights_mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "sample_size",
+            "equal"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Weights Mode"
+    },
+    "weights_note": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Weights Note"
+    }
+  },
+  "required": [
+    "federation_id",
+    "round",
+    "base_version",
+    "status",
+    "started_at",
+    "finished_at"
+  ],
+  "title": "MergeResult",
+  "type": "object"
+}
